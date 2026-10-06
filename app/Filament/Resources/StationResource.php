@@ -2,19 +2,25 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Resources\StationResource\Pages;
 use App\Filament\Resources\StationResource\Pages\CreateStation;
 use App\Filament\Resources\StationResource\Pages\EditStation;
 use App\Filament\Resources\StationResource\Pages\ListStations;
 use App\Models\Station;
+use App\Models\User;
 use BackedEnum;
-use Filament\Actions\DeleteAction;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class StationResource extends Resource
 {
@@ -24,18 +30,30 @@ class StationResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return auth()->user()?->isAdmin() ?? false;
+        return static::canViewAny();
     }
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->isAdmin() ?? false;
+        $user = Auth::user();
+
+        return $user instanceof User && $user->isAdmin();
     }
 
     /** A station that has cases cannot be deleted (the foreign key would refuse it anyway). */
-    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    public static function canDelete(Model $record): bool
     {
-        return (auth()->user()?->isAdmin() ?? false) && ! $record->cases()->exists();
+        return static::canViewAny() && ! $record->cases()->exists();
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::canViewAny();
     }
 
     public static function canDeleteAny(): bool
@@ -49,6 +67,27 @@ class StationResource extends Resource
             Forms\Components\TextInput::make('name')
                 ->required()
                 ->maxLength(255),
+        ]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Station Information')
+                ->schema([
+                    TextEntry::make('name')->label('Station Name'),
+                    TextEntry::make('cases_count')
+                        ->label('Assigned Cases')
+                        ->state(fn (Station $record): int => $record->cases()->count())
+                        ->badge(),
+                ])
+                ->columns(2),
+            Section::make('Record Details')
+                ->schema([
+                    TextEntry::make('created_at')->label('Created')->dateTime('d M Y H:i'),
+                    TextEntry::make('updated_at')->label('Last Updated')->dateTime('d M Y H:i'),
+                ])
+                ->columns(2),
         ]);
     }
 
@@ -70,11 +109,18 @@ class StationResource extends Resource
             ])
             ->filters([])
             ->actions([
-                EditAction::make()->visible(fn () => auth()->user()?->isAdmin()),
-                DeleteAction::make()->visible(fn () => auth()->user()?->isAdmin()),
+                EditAction::make()->visible(fn (): bool => static::canViewAny()),
             ])
+            ->recordActionsColumnLabel('Actions')
             ->bulkActions([
-                DeleteBulkAction::make()->visible(fn () => auth()->user()?->isAdmin()),
+                DeleteBulkAction::make()->visible(fn (): bool => static::canViewAny()),
+            ])
+            ->toolbarActions([
+                Action::make('newStation')
+                    ->label('New Station')
+                    ->icon('heroicon-o-plus')
+                    ->url(CreateStation::getUrl())
+                    ->visible(fn (): bool => static::canViewAny()),
             ])
             ->stackedOnMobile();
     }
@@ -84,6 +130,7 @@ class StationResource extends Resource
         return [
             'index' => ListStations::route('/'),
             'create' => CreateStation::route('/create'),
+            'view' => Pages\ViewStation::route('/{record}'),
             'edit' => EditStation::route('/{record}/edit'),
         ];
     }

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\CaseResource\Pages;
 
 use App\Exceptions\EvidenceProtectionException;
 use App\Filament\Resources\CaseResource;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -15,11 +16,28 @@ class EditCase extends EditRecord
 {
     protected static string $resource = CaseResource::class;
 
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('backToCase')
+                ->label('Back to Case')
+                ->icon('heroicon-o-arrow-left')
+                ->url(fn (): string => CaseResource::getUrl('view', ['record' => $this->record]))
+                ->color('gray')
+                ->outlined(),
+        ];
+    }
+
     protected function getFormActions(): array
     {
         return [
             $this->getSaveFormAction()->label('Save Changes'),
-            $this->getCancelFormAction()->label('Back to Case'),
+            Action::make('backToCase')
+                ->label('Back to Case')
+                ->icon('heroicon-o-arrow-left')
+                ->url(fn (): string => CaseResource::getUrl('view', ['record' => $this->record]))
+                ->color('gray')
+                ->outlined(),
         ];
     }
 

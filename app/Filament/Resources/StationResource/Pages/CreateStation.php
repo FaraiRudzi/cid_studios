@@ -15,9 +15,11 @@ class CreateStation extends CreateRecord
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('backToStations')
-                ->label('Back to Stations')
+            Action::make('cancel')
+                ->label('Cancel')
+                ->icon('heroicon-o-arrow-left')
                 ->url(StationResource::getUrl('index'))
+                ->color('gray')
                 ->outlined(),
         ];
     }
@@ -31,7 +33,12 @@ class CreateStation extends CreateRecord
     {
         return [
             $this->getCreateFormAction()->label('Save Station'),
-            $this->getCancelFormAction()->label('Cancel')->outlined(),
+            Action::make('backToStations')
+                ->label('Back to Stations')
+                ->icon('heroicon-o-arrow-left')
+                ->url(StationResource::getUrl('index'))
+                ->color('gray')
+                ->outlined(),
         ];
     }
 }

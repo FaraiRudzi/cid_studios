@@ -27,7 +27,7 @@
                     <div class="my-5 h-px w-20 bg-[#d4af37]"></div>
 
                     <p class="max-w-md text-sm leading-7 text-gray-300 xl:text-base">
-                        Professional photography, forensic media and case documentation management system.
+                        Professional photography, media and case documentation management system.
                     </p>
 
                     <div class="mt-7 rounded-full border border-white/10 bg-black/20 px-5 py-2.5 backdrop-blur-sm">
@@ -78,7 +78,7 @@
                     </div>
 
                     {{-- Login form engine configured for Filament v5 --}}
-                    <form wire:submit.prevent="authenticate" class="space-y-6">
+                    <form wire:submit="authenticate" class="space-y-6">
                         {{-- Injects native username/password elements dynamically --}}
                         {{ $this->form }}
 
@@ -100,7 +100,7 @@
                 </div>
 
                 <p class="mt-6 text-center text-xs text-gray-400">
-                    CID Studios &bull; Secure Forensic Media Management
+                    CID Studios &bull; Secure Media Management
                 </p>
 
             </div>

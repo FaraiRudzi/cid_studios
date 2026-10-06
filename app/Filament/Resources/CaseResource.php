@@ -10,6 +10,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Services\EvidenceStorage;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms;
@@ -46,23 +47,25 @@ class CaseResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Auth::check() && in_array(Auth::user()?->role, ['ADMIN', 'PHOTOGRAPHER'], true);
+        $user = static::authenticatedUser();
+
+        return $user !== null && in_array($user->role, ['ADMIN', 'PHOTOGRAPHER'], true);
     }
 
     public static function canCreate(): bool
     {
-        return Auth::user()?->role === 'ADMIN';
+        return static::authenticatedUser()?->role === 'ADMIN';
     }
 
     public static function canView(Model $record): bool
     {
-        return Auth::user()?->canAccessCase($record) ?? false;
+        return static::authenticatedUser()?->canAccessCase($record) ?? false;
     }
 
     /** Only the assigned photographer, and only while the case is not closed or archived. */
     public static function canEdit(Model $record): bool
     {
-        $user = Auth::user();
+        $user = static::authenticatedUser();
 
         return $user !== null
             && $user->isPhotographer()
@@ -85,8 +88,10 @@ class CaseResource extends Resource
     {
         $query = parent::getEloquentQuery()->with(['people', 'media', 'station', 'photographer']);
 
-        if (Auth::user()?->role === 'PHOTOGRAPHER') {
-            $query->where('photographer_id', Auth::id());
+        $user = static::authenticatedUser();
+
+        if ($user?->isPhotographer()) {
+            $query->where('photographer_id', $user->id);
         }
 
         return $query;
@@ -183,13 +188,14 @@ class CaseResource extends Resource
                         ->rule('regex:/^\d{2}-\d{6,7}[A-Z]\d{2}$/i')
                         ->helperText('Format: 18-118656Q18'),
 
-                    Forms\Components\Select::make('gender')
+                    Forms\Components\Radio::make('gender')
                         ->options([
                             'MALE' => 'MALE',
                             'FEMALE' => 'FEMALE',
                             'UNKNOWN' => 'UNKNOWN',
                         ])
-                        ->placeholder('Select gender'),
+                        ->inline()
+                        ->columnSpanFull(),
 
                     Forms\Components\TextInput::make('phone_number')
                         ->live()
@@ -281,16 +287,72 @@ class CaseResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('scene_reference_number')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('reference_number')->label('CR Number')->searchable(),
-                Tables\Columns\TextColumn::make('case_type')->badge(),
-                Tables\Columns\TextColumn::make('station.name')->searchable(),
-                Tables\Columns\TextColumn::make('photographer.name')->label('Photographer'),
-                Tables\Columns\TextColumn::make('status')->badge(),
-                Tables\Columns\TextColumn::make('created_at')->dateTime('d M Y')->sortable(),
+                Tables\Columns\TextColumn::make('case_type')->badge()->searchable()->sortable(),
+                Tables\Columns\TextColumn::make('station.name')->label('Station')->searchable()->sortable(),
+                Tables\Columns\TextColumn::make('photographer.first_name')
+                    ->label('Photographer')
+                    ->state(fn (CaseModel $record): string => $record->photographer?->getFilamentName() ?? 'Not assigned')
+                    ->searchable(
+                        query: fn (Builder $query, string $search): Builder => $query->whereHas(
+                            'photographer',
+                            fn (Builder $query): Builder => $query
+                                ->where('first_name', 'like', "%{$search}%")
+                                ->orWhere('surname', 'like', "%{$search}%"),
+                        ),
+                    )
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('status')->badge()->searchable()->sortable(),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('case_type')
+                    ->options([
+                        'Sudden Death' => 'Sudden Death',
+                        'Murder' => 'Murder',
+                        'ID Parade' => 'ID Parade',
+                        'Indications' => 'Indications',
+                        'Other' => 'Other',
+                    ]),
+                Tables\Filters\SelectFilter::make('station_id')
+                    ->label('Station')
+                    ->relationship('station', 'name')
+                    ->searchable()
+                    ->preload(),
+                Tables\Filters\SelectFilter::make('photographer_id')
+                    ->label('Photographer')
+                    ->options(fn (): array => User::query()
+                        ->where('role', 'PHOTOGRAPHER')
+                        ->orderBy('first_name')
+                        ->get()
+                        ->mapWithKeys(fn (User $user): array => [$user->getKey() => $user->getFilamentName()])
+                        ->all())
+                    ->searchable(),
+                Tables\Filters\SelectFilter::make('status')
+                    ->options([
+                        'OPEN' => 'OPEN',
+                        'PENDING_REVIEW' => 'PENDING_REVIEW',
+                        'CLOSED' => 'CLOSED',
+                        'ARCHIVED' => 'ARCHIVED',
+                    ]),
             ])
             ->actions([
                 ViewAction::make()->visible(fn (CaseModel $record) => static::canView($record)),
                 EditAction::make()->visible(fn (CaseModel $record) => static::canEdit($record)),
+            ])
+            ->recordActionsColumnLabel('Actions')
+            ->toolbarActions([
+                Action::make('newCase')
+                    ->label('New Case')
+                    ->icon('heroicon-o-plus')
+                    ->url(Pages\CreateCase::getUrl())
+                    ->visible(fn (): bool => static::authenticatedUser()?->isAdmin() ?? false),
             ]);
+    }
+
+    protected static function authenticatedUser(): ?User
+    {
+        $user = Auth::user();
+
+        return $user instanceof User ? $user : null;
     }
 
     /**
@@ -389,7 +451,7 @@ class CaseResource extends Resource
             return;
         }
 
-        $user = Auth::user();
+        $user = static::authenticatedUser();
 
         if ($user === null || ! static::canEdit($case)) {
             throw new AuthorizationException('You cannot add media to this case.');
@@ -430,7 +492,7 @@ class CaseResource extends Resource
             $title = mb_substr(static::blankToNull($item['title'] ?? null) ?? 'Untitled media', 0, 255);
 
             $record = $case->media()->create([
-                'uploaded_by' => $user->getKey(), // always the authenticated user, never a form value
+                'uploaded_by' => $user->id, // always the authenticated user, never a form value
                 'title' => $title,
                 'category' => 'General Scene',
                 'file_path' => $paths->all(),
@@ -443,7 +505,7 @@ class CaseResource extends Resource
 
             CaseLog::create([
                 'case_id' => $case->getKey(),
-                'user_id' => $user->getKey(),
+                'user_id' => $user->id,
                 'action' => 'MEDIA_UPLOADED',
                 'role' => $user->role,
                 'description' => sprintf(

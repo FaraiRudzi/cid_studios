@@ -21,7 +21,9 @@ class CreateCase extends CreateRecord
         return [
             Action::make('backToCases')
                 ->label('Back to Cases')
+                ->icon('heroicon-o-arrow-left')
                 ->url(CaseResource::getUrl('index'))
+                ->color('gray')
                 ->outlined(),
         ];
     }
@@ -62,7 +64,12 @@ class CreateCase extends CreateRecord
     {
         return [
             $this->getCreateFormAction()->label('Save Case'),
-            $this->getCancelFormAction()->label('Cancel')->outlined(),
+            Action::make('backToCases')
+                ->label('Back to Cases')
+                ->icon('heroicon-o-arrow-left')
+                ->url(CaseResource::getUrl('index'))
+                ->color('gray')
+                ->outlined(),
         ];
     }
 }

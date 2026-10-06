@@ -15,9 +15,11 @@ class CreateUser extends CreateRecord
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('backToUsers')
-                ->label('Back to Users')
+            Action::make('cancel')
+                ->label('Cancel')
+                ->icon('heroicon-o-arrow-left')
                 ->url(UserResource::getUrl('index'))
+                ->color('gray')
                 ->outlined(),
         ];
     }
@@ -31,7 +33,12 @@ class CreateUser extends CreateRecord
     {
         return [
             $this->getCreateFormAction()->label('Save'),
-            $this->getCancelFormAction()->label('Cancel')->outlined(),
+            Action::make('backToUsers')
+                ->label('Back to Users')
+                ->icon('heroicon-o-arrow-left')
+                ->url(UserResource::getUrl('index'))
+                ->color('gray')
+                ->outlined(),
         ];
     }
 }

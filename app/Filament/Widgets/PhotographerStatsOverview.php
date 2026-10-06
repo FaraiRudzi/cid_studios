@@ -7,14 +7,15 @@ use App\Models\Station;
 use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Facades\Auth;
 
 class PhotographerStatsOverview extends BaseWidget
 {
     protected function getStats(): array
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
-        if ($user && $user->isAdmin()) {
+        if ($user instanceof User && $user->isAdmin()) {
             return [
                 Stat::make('Photographers', User::query()->where('role', 'PHOTOGRAPHER')->count())
                     ->description('Active photographers')
@@ -35,7 +36,7 @@ class PhotographerStatsOverview extends BaseWidget
             ];
         }
 
-        $baseQuery = CaseModel::query()->where('photographer_id', $user?->id ?? 0);
+        $baseQuery = CaseModel::query()->where('photographer_id', $user instanceof User ? $user->id : 0);
 
         return [
             Stat::make('My Allocated Cases', (clone $baseQuery)->count())

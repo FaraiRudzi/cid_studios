@@ -2,8 +2,11 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Pages\Auth\Login; 
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\RequestPasswordReset;
+use App\Filament\Widgets\CaseCreationTrendChart;
+use App\Filament\Widgets\CaseStatusChart;
+use App\Filament\Widgets\PhotographerAllocatedCases;
 use App\Filament\Widgets\PhotographerStatsOverview;
 use Filament\Actions\Action;
 use Filament\Enums\UserMenuPosition;
@@ -57,6 +60,9 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 PhotographerStatsOverview::class,
+                CaseStatusChart::class,
+                CaseCreationTrendChart::class,
+                PhotographerAllocatedCases::class,
             ])
             ->userMenuItems([
                 'profile' => Action::make('profile')

@@ -131,14 +131,34 @@ body {
     color: var(--studio-gold) !important;
 }
 
-.fi-sidebar-item-btn:hover *,
-.fi-sidebar-item-btn:hover .fi-sidebar-item-label,
-.fi-sidebar-item-btn:hover .fi-sidebar-item-icon {
-    background-color: #1202fd !important;
-    color: #ffd103 !important;
+.fi-sidebar .fi-sidebar-item-btn {
+    border-radius: 0.5rem;
+    transition: background-color 150ms ease, color 150ms ease;
 }
 
-.fi-sidebar .fi-sidebar-item-btn.fi-active .fi-sidebar-item-label {
+.fi-sidebar .fi-sidebar-item-btn:hover,
+.fi-sidebar .fi-sidebar-item-btn:focus-visible,
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: rgba(252, 227, 0, 0.14) !important;
+}
+
+.fi-sidebar .fi-sidebar-item-btn:hover .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-item-btn:focus-visible .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label {
+    color: var(--studio-gold) !important;
+}
+
+.fi-sidebar .fi-sidebar-group.fi-collapsible .fi-sidebar-group-btn {
+    cursor: pointer;
+}
+
+.fi-sidebar .fi-sidebar-group.fi-collapsible .fi-sidebar-group-btn:hover .fi-sidebar-group-label {
+    color: var(--studio-gold) !important;
+}
+
+.fi-sidebar .fi-sidebar-group-collapse-btn:hover,
+.fi-sidebar .fi-sidebar-group-collapse-btn:focus-visible {
+    background-color: rgba(252, 227, 0, 0.14) !important;
     color: var(--studio-gold) !important;
 }
 
@@ -221,6 +241,23 @@ body {
     backdrop-filter: blur(12px);
 }
 
+.fi-topbar .fi-user-menu-trigger {
+    align-items: center;
+    border: 1px solid var(--studio-line);
+    border-radius: 9999px;
+    display: inline-flex;
+    justify-content: center;
+    padding: 0.2rem;
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.fi-topbar .fi-user-menu-trigger:hover,
+.fi-topbar .fi-user-menu-trigger:focus-visible {
+    background: rgba(0, 32, 91, 0.06);
+    border-color: #aebdcd;
+    box-shadow: 0 0 0 3px rgba(0, 32, 91, 0.1);
+}
+
 .fi-main-ctn,
 .fi-page {
     background: var(--studio-canvas);
@@ -285,6 +322,28 @@ body {
     box-shadow: 0 0 0 3px rgba(0, 32, 91, 0.12) !important;
 }
 
+.fi-checkbox-input,
+.fi-radio-input {
+    accent-color: var(--studio-navy) !important;
+    cursor: pointer;
+}
+
+.fi-checkbox-input:checked,
+.fi-radio-input:checked {
+    accent-color: var(--studio-navy) !important;
+}
+
+.fi-checkbox-input:focus-visible,
+.fi-radio-input:focus-visible {
+    outline: 3px solid rgba(0, 32, 91, 0.25) !important;
+    outline-offset: 2px;
+}
+
+.dark .fi-checkbox-input,
+.dark .fi-radio-input {
+    accent-color: #fce300 !important;
+}
+
 .fi-input:focus,
 .fi-select-input:focus,
 .fi-fo-textarea:focus {
@@ -300,19 +359,25 @@ body {
 }
 
 .fi-btn {
-    border-radius: 0.45rem !important;
+    align-items: center;
+    border: 1px solid transparent !important;
+    border-radius: 0.65rem !important;
+    display: inline-flex;
     font-weight: 600;
-    min-height: 2.65rem;
+    height: 2.65rem;
+    justify-content: center;
     padding-inline: 0.9rem;
-    transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease, border-color 150ms ease;
+    white-space: nowrap;
 }
 
-.fi-btn:not(:disabled):hover {
+.fi-btn:not(:disabled):hover,
+.fi-icon-btn:not(:disabled):hover {
     transform: translateY(-1px);
 }
 
 .fi-btn-color-primary {
-    background: var(--studio-navy) !important;
+    background: linear-gradient(135deg, #123b75, var(--studio-navy)) !important;
     color: #ffffff !important;
     box-shadow: 0 4px 10px rgba(0, 32, 91, 0.16);
 }
@@ -323,12 +388,14 @@ body {
 }
 
 .fi-btn-color-warning {
+    background: linear-gradient(135deg, #fce300, #e7ca00) !important;
     color: var(--studio-navy) !important;
+    box-shadow: 0 4px 10px rgba(212, 175, 55, 0.2);
 }
 
 .fi-btn-color-gray,
 .fi-btn-color-secondary {
-    border: 1px solid var(--studio-line) !important;
+    border-color: var(--studio-line) !important;
     background: var(--studio-surface) !important;
     color: var(--studio-ink) !important;
 }
@@ -337,6 +404,32 @@ body {
 .fi-btn-color-secondary:hover {
     border-color: #aebdcd !important;
     background: #f4f8fc !important;
+}
+
+.fi-btn-color-danger {
+    background: linear-gradient(135deg, #c2185b, #981349) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(194, 24, 91, 0.12);
+}
+
+.fi-btn-color-success {
+    background: linear-gradient(135deg, #247a58, #155c40) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(21, 92, 64, 0.16);
+}
+
+.fi-icon-btn {
+    border: 1px solid var(--studio-line) !important;
+    border-radius: 0.65rem !important;
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+    transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.fi-btn:focus-visible,
+.fi-icon-btn:focus-visible {
+    outline: 3px solid rgba(212, 175, 55, 0.5) !important;
+    outline-offset: 2px;
 }
 
 .fi-ta-header,
@@ -371,6 +464,18 @@ body {
 
 .dark .fi-topbar {
     background: rgba(11, 23, 40, 0.92) !important;
+}
+
+.dark .fi-topbar .fi-user-menu-trigger:hover,
+.dark .fi-topbar .fi-user-menu-trigger:focus-visible {
+    background: rgba(252, 227, 0, 0.1);
+    border-color: #425a74;
+    box-shadow: 0 0 0 3px rgba(252, 227, 0, 0.12);
+}
+
+.dark .fi-topbar .fi-icon-btn:hover {
+    background: rgba(252, 227, 0, 0.1) !important;
+    color: var(--studio-gold) !important;
 }
 
 .dark .fi-main-ctn,
@@ -461,14 +566,37 @@ body {
     padding-inline: 0.5rem !important;
 }
 
-.stations-list-page .fi-table-container {
-    margin-inline: auto;
-    width: 75% !important;
+.stations-list-page .fi-ta-header-toolbar,
+.users-list-page .fi-ta-header-toolbar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+}
+
+.stations-list-page .fi-ta-header-toolbar > .fi-ta-actions,
+.users-list-page .fi-ta-header-toolbar > .fi-ta-actions {
+    flex: 0 0 auto;
+    order: 1;
+}
+
+.stations-list-page .fi-ta-header-toolbar > div:not(.fi-ta-actions),
+.users-list-page .fi-ta-header-toolbar > div:not(.fi-ta-actions) {
+    align-items: center;
+    display: flex;
+    flex: 0 1 28rem;
+    justify-content: flex-end;
+    margin-inline-start: auto;
+    order: 2;
 }
 
 @media (max-width: 768px) {
-    .stations-list-page .fi-table-container {
-        width: 100% !important;
+    .stations-list-page .fi-ta-header-toolbar > div:not(.fi-ta-actions),
+    .users-list-page .fi-ta-header-toolbar > div:not(.fi-ta-actions) {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+        order: 2;
     }
 }
 
@@ -576,6 +704,52 @@ body {
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
+}
+
+.case-exhibit-photo-list .fi-fo-checkbox-list-option {
+    align-items: center;
+    border: 1px solid var(--studio-line);
+    border-radius: 0.75rem;
+    cursor: pointer;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.case-exhibit-photo-list .fi-fo-checkbox-list-option:has(.fi-checkbox-input:checked) {
+    border-color: var(--studio-navy);
+    background: rgba(0, 32, 91, 0.06);
+    box-shadow: 0 0 0 2px rgba(0, 32, 91, 0.12);
+}
+
+.case-exhibit-photo-list .fi-checkbox-input {
+    accent-color: var(--studio-navy);
+    cursor: pointer;
+    height: 1.15rem;
+    margin-top: 0;
+    width: 1.15rem;
+}
+
+.case-exhibit-photo-list .fi-fo-checkbox-list-option-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.case-exhibit-photo {
+    background: #f3f4f6;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    display: block;
+    height: 8rem;
+    object-fit: contain;
+    pointer-events: none;
+    width: 100%;
+}
+
+.dark .case-exhibit-photo-list .fi-fo-checkbox-list-option:has(.fi-checkbox-input:checked) {
+    background: rgba(252, 227, 0, 0.1);
+    border-color: var(--studio-gold);
+    box-shadow: 0 0 0 2px rgba(252, 227, 0, 0.16);
 }
 
 .case-people-grid {

@@ -40,7 +40,8 @@ class ViewCase extends ViewRecord
                 ->label('Back to Cases')
                 ->icon('heroicon-o-arrow-left')
                 ->url(CaseResource::getUrl('index'))
-                ->color('gray'),
+                ->color('gray')
+                ->outlined(),
 
             EditAction::make()
                 ->visible(fn (CaseModel $record) => CaseResource::canEdit($record)),
@@ -49,7 +50,7 @@ class ViewCase extends ViewRecord
                 ->label('Reassign')
                 ->icon('heroicon-o-arrow-path')
                 ->color('warning')
-                ->visible(fn () => Auth::user()?->isAdmin())
+                ->visible(fn (): bool => $this->authenticatedUser()?->isAdmin() ?? false)
                 ->form([
                     Forms\Components\Select::make('photographer_id')
                         ->label('Select Photographer')
@@ -78,7 +79,7 @@ class ViewCase extends ViewRecord
                 ->label('Change status')
                 ->icon('heroicon-o-flag')
                 ->color('gray')
-                ->visible(fn () => Auth::user()?->isAdmin())
+                ->visible(fn (): bool => $this->authenticatedUser()?->isAdmin() ?? false)
                 ->form([
                     Forms\Components\Select::make('status')
                         ->options([
@@ -106,7 +107,7 @@ class ViewCase extends ViewRecord
                 ->label('Remove media')
                 ->icon('heroicon-o-eye-slash')
                 ->color('danger')
-                ->visible(fn (CaseModel $record) => Auth::user()?->isAdmin()
+                ->visible(fn (CaseModel $record) => $this->authenticatedUser()?->isAdmin()
                     && $record->media()->whereNull('removed_at')->exists())
                 ->modalDescription('The record and the file are retained for the audit trail. The item is hidden from the case and cannot be used in exhibits.')
                 ->form([
@@ -127,18 +128,19 @@ class ViewCase extends ViewRecord
                         ->maxLength(1000),
                 ])
                 ->action(function (CaseModel $record, array $data): void {
-                    abort_unless(Auth::user()?->isAdmin(), 403);
+                    $user = $this->authenticatedUser();
+                    abort_unless($user?->isAdmin(), 403);
 
                     $media = $record->media()->whereNull('removed_at')->findOrFail($data['media_id']);
 
-                    DB::transaction(function () use ($record, $media, $data): void {
-                        $media->markRemoved((int) Auth::id(), (string) $data['reason']);
+                    DB::transaction(function () use ($record, $media, $data, $user): void {
+                        $media->markRemoved((int) $user->id, (string) $data['reason']);
 
                         CaseLog::create([
                             'case_id' => $record->getKey(),
-                            'user_id' => Auth::id(),
+                            'user_id' => $user->id,
                             'action' => 'MEDIA_REMOVED',
-                            'role' => Auth::user()->role,
+                            'role' => $user->role,
                             'description' => "Media #{$media->getKey()} \"{$media->title}\" removed from the case. Files are retained.",
                             'metadata' => [
                                 'media_id' => $media->getKey(),
@@ -158,13 +160,13 @@ class ViewCase extends ViewRecord
                 ->label('Create Exhibit')
                 ->icon('heroicon-o-building-library')
                 ->color('primary')
-                ->visible(fn () => Auth::user()?->isAdmin())
+                ->visible(fn (): bool => $this->authenticatedUser()?->isAdmin() ?? false)
                 ->form([
                     Forms\Components\CheckboxList::make('photos')
                         ->label('Select photographs for the exhibit')
                         ->options(fn (CaseModel $record): array => $this->getExhibitPhotoOptions($record))
                         ->allowHtml()
-                        ->searchable()
+                        ->extraAttributes(['class' => 'case-exhibit-photo-list'])
                         ->required()
                         ->columns(2),
                 ])
@@ -187,7 +189,7 @@ class ViewCase extends ViewRecord
     /** Reassign / status change: admin only, reason mandatory, written to the audit log by CaseObserver. */
     protected function applyAdminChange(CaseModel $record, array $attributes, string $reason, string $successTitle): void
     {
-        abort_unless(Auth::user()?->isAdmin(), 403);
+        abort_unless($this->authenticatedUser()?->isAdmin(), 403);
 
         try {
             $record->auditReason = $reason;
@@ -201,6 +203,13 @@ class ViewCase extends ViewRecord
         $this->record->refresh();
 
         Notification::make()->title($successTitle)->success()->send();
+    }
+
+    protected function authenticatedUser(): ?User
+    {
+        $user = Auth::user();
+
+        return $user instanceof User ? $user : null;
     }
 
     public static function generateExhibitPdf(CaseModel $record, array $selectedPhotos)
@@ -257,24 +266,13 @@ class ViewCase extends ViewRecord
                     continue;
                 }
 
-                $title = e(self::validUtf8($media->title));
-                $filename = e(self::validUtf8(basename($path)));
                 $imageUrl = e(EvidenceStorage::urlFor($media, $index));
 
-                $options[$media->getKey().':'.$index] = '<span style="align-items:center;display:flex;gap:0.75rem;"><img src="'.$imageUrl.'" alt="" style="background:#f3f4f6;border-radius:0.375rem;height:4.5rem;object-fit:contain;width:6rem;"><span>'.$title.' - '.$filename.'</span></span>';
+                $options[$media->getKey().':'.$index] = '<img class="case-exhibit-photo" src="'.$imageUrl.'" alt="Photograph '.($index + 1).'">';
             }
         }
 
         return $options;
-    }
-
-    protected static function validUtf8(?string $value): string
-    {
-        if ($value === null || $value === '') {
-            return '';
-        }
-
-        return iconv('UTF-8', 'UTF-8//IGNORE', $value) ?: '';
     }
 
     protected static function buildExhibits(CaseModel $record, array $selectedPhotos): array

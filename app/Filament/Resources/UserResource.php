@@ -7,6 +7,7 @@ use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Models\User;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms;
@@ -14,6 +15,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
@@ -34,7 +36,7 @@ class UserResource extends Resource
     }
 
     /** Users are deactivated, never deleted: audit entries and uploads must keep their author. */
-    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    public static function canDelete(Model $record): bool
     {
         return false;
     }
@@ -107,8 +109,16 @@ class UserResource extends Resource
             ->actions([
                 EditAction::make()->visible(fn () => Auth::user()?->role === 'ADMIN'),
             ])
+            ->recordActionsColumnLabel('Actions')
             ->bulkActions([
                 DeleteBulkAction::make()->visible(fn () => Auth::user()?->role === 'ADMIN'),
+            ])
+            ->toolbarActions([
+                Action::make('newUser')
+                    ->label('New User')
+                    ->icon('heroicon-o-plus')
+                    ->url(CreateUser::getUrl())
+                    ->visible(fn (): bool => static::canViewAny()),
             ]);
     }
 
