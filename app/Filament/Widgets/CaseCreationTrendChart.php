@@ -10,9 +10,18 @@ use Illuminate\Support\Facades\Auth;
 
 class CaseCreationTrendChart extends ChartWidget
 {
+    protected static ?int $sort = 3;
+
     protected ?string $heading = 'Cases Created';
 
     protected ?string $description = 'New cases recorded over the last six months.';
+
+    public static function canView(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $user->isAdmin();
+    }
 
     protected function getType(): string
     {

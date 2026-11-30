@@ -87,6 +87,9 @@
                     $dataUri = $isImage ? 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($absolutePath)) : null;
                 @endphp
                 <div class="field">
+                    @if($media->isFileRemoved($path))
+                        <div class="label">File status</div><div>Removed from active case media; retained for audit.</div>
+                    @endif
                     <div class="label">File path</div><div>{{ $path }}</div>
                     <div class="label">SHA-256 (now)</div><div class="hash">{{ $hash ?: 'File not available on server' }}</div>
                     <div class="label">SHA-256 (recorded)</div>

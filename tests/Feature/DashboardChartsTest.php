@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Widgets\CaseCreationTrendChart;
 use App\Filament\Widgets\CaseStatusChart;
 use App\Filament\Widgets\PhotographerAllocatedCases;
+use App\Filament\Widgets\PhotographerStatsOverview;
 use App\Models\CaseModel;
 use App\Models\Station;
 use App\Models\User;
@@ -28,12 +29,21 @@ class DashboardChartsTest extends TestCase
         $this->assertContains(CaseStatusChart::class, Filament::getWidgets());
         $this->assertContains(CaseCreationTrendChart::class, Filament::getWidgets());
         $this->assertContains(PhotographerAllocatedCases::class, Filament::getWidgets());
+        $this->assertSame(1, PhotographerStatsOverview::getSort());
+        $this->assertSame(2, CaseStatusChart::getSort());
+        $this->assertSame(3, CaseCreationTrendChart::getSort());
+        $this->assertSame(4, PhotographerAllocatedCases::getSort());
     }
 
     public function test_photographer_dashboard_only_lists_cases_allocated_to_them(): void
     {
         /** @var User $photographer */
-        $photographer = User::factory()->create(['role' => 'PHOTOGRAPHER']);
+        $photographer = User::factory()->create([
+            'role' => 'PHOTOGRAPHER',
+            'first_name' => 'Camera',
+            'surname' => 'Operator',
+            'email' => 'camera@example.test',
+        ]);
         /** @var User $otherPhotographer */
         $otherPhotographer = User::factory()->create(['role' => 'PHOTOGRAPHER']);
         $station = Station::query()->create(['name' => 'Central Station']);
@@ -58,10 +68,16 @@ class DashboardChartsTest extends TestCase
             'created_by' => $otherPhotographer->id,
         ]);
 
-        $this->actingAs($photographer)
+        $response = $this->actingAs($photographer)
             ->get('/')
             ->assertOk()
             ->assertSee($allocatedCase->scene_reference_number)
             ->assertDontSee('SCENE-OTHER-001');
+
+        $response
+            ->assertDontSee('Cases by Status')
+            ->assertDontSee('Cases Created')
+            ->assertSee('Camera Operator')
+            ->assertDontSee('camera@example.test');
     }
 }

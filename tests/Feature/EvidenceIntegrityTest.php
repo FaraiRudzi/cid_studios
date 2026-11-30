@@ -263,6 +263,56 @@ class EvidenceIntegrityTest extends TestCase
         $media->fresh()->markRemoved($this->admin->id, 'again');
     }
 
+    public function test_media_files_can_be_removed_individually_and_siblings_remain_available(): void
+    {
+        $case = $this->makeCase();
+        $paths = ['case-media/front.jpg', 'case-media/side.jpg'];
+        Storage::disk('evidence')->put($paths[0], 'front');
+        Storage::disk('evidence')->put($paths[1], 'side');
+        $media = Media::create([
+            'case_id' => $case->id,
+            'uploaded_by' => $this->photographer->id,
+            'title' => 'Scene photos',
+            'file_path' => $paths,
+            'file_hashes' => [
+                $paths[0] => hash('sha256', 'front'),
+                $paths[1] => hash('sha256', 'side'),
+            ],
+        ]);
+
+        $media->markFileRemoved($paths[0], $this->admin->id, 'Incorrect angle');
+        $media = $media->fresh();
+
+        $this->assertTrue($media->isFileRemoved($paths[0]));
+        $this->assertFalse($media->isFileRemoved($paths[1]));
+        $this->assertTrue($media->hasActiveFiles());
+        $this->assertTrue(Storage::disk('evidence')->exists($paths[0]));
+
+        $url = fn (int $index): string => route('cases.media.file', [
+            'case' => $case->id,
+            'media' => $media->id,
+            'index' => $index,
+        ]);
+
+        $this->actingAs($this->admin)->get($url(0))->assertStatus(410);
+        $this->actingAs($this->admin)->get($url(1))->assertOk();
+
+        $this->expectException(EvidenceProtectionException::class);
+        $media->markFileRemoved($paths[0], $this->admin->id, 'Remove again');
+    }
+
+    public function test_file_removal_records_cannot_be_rewritten(): void
+    {
+        $media = $this->makeMedia($this->makeCase());
+        $path = $media->getFilePaths()[0];
+        $media->markFileRemoved($path, $this->admin->id, 'Incorrect angle');
+        $removedFiles = $media->fresh()->removed_files;
+        $removedFiles[$path]['reason'] = 'Changed reason';
+
+        $this->expectException(EvidenceProtectionException::class);
+        $media->fresh()->forceFill(['removed_files' => $removedFiles])->save();
+    }
+
     // ---------------------------------------------------------------- uploads (syncCaseMedia)
 
     public function test_upload_is_hashed_attributed_to_the_session_user_and_logged(): void

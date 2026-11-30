@@ -14,12 +14,15 @@ use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 class ViewCase extends ViewRecord
@@ -46,142 +49,167 @@ class ViewCase extends ViewRecord
             EditAction::make()
                 ->visible(fn (CaseModel $record) => CaseResource::canEdit($record)),
 
-            Action::make('reassign')
-                ->label('Reassign')
-                ->icon('heroicon-o-arrow-path')
-                ->color('warning')
-                ->visible(fn (): bool => $this->authenticatedUser()?->isAdmin() ?? false)
-                ->form([
-                    Forms\Components\Select::make('photographer_id')
-                        ->label('Select Photographer')
-                        ->options(fn (): array => User::query()
-                            ->where('role', 'PHOTOGRAPHER')
-                            ->where('is_active', true)
-                            ->get()
-                            ->pluck('name', 'id')
-                            ->all())
-                        ->required(),
-                    Forms\Components\Textarea::make('reason')
-                        ->label('Reason for reassignment')
-                        ->required()
-                        ->maxLength(1000),
-                ])
-                ->action(function (CaseModel $record, array $data): void {
-                    $this->applyAdminChange(
-                        $record,
-                        ['photographer_id' => (int) $data['photographer_id']],
-                        (string) $data['reason'],
-                        'Case reassigned',
-                    );
-                }),
-
-            Action::make('change_status')
-                ->label('Change status')
-                ->icon('heroicon-o-flag')
-                ->color('gray')
-                ->visible(fn (): bool => $this->authenticatedUser()?->isAdmin() ?? false)
-                ->form([
-                    Forms\Components\Select::make('status')
-                        ->options([
-                            'OPEN' => 'OPEN',
-                            'PENDING_REVIEW' => 'PENDING_REVIEW',
-                            'CLOSED' => 'CLOSED',
-                            'ARCHIVED' => 'ARCHIVED',
-                        ])
-                        ->required(),
-                    Forms\Components\Textarea::make('reason')
-                        ->label('Reason')
-                        ->required()
-                        ->maxLength(1000),
-                ])
-                ->action(function (CaseModel $record, array $data): void {
-                    $this->applyAdminChange(
-                        $record,
-                        ['status' => (string) $data['status']],
-                        (string) $data['reason'],
-                        'Status updated',
-                    );
-                }),
-
-            Action::make('remove_media')
-                ->label('Remove media')
-                ->icon('heroicon-o-eye-slash')
-                ->color('danger')
-                ->visible(fn (CaseModel $record) => $this->authenticatedUser()?->isAdmin()
-                    && $record->media()->whereNull('removed_at')->exists())
-                ->modalDescription('The record and the file are retained for the audit trail. The item is hidden from the case and cannot be used in exhibits.')
-                ->form([
-                    Forms\Components\Select::make('media_id')
-                        ->label('Media item')
-                        ->options(fn (CaseModel $record): array => $record->media()
-                            ->whereNull('removed_at')
-                            ->orderBy('id')
-                            ->get()
-                            ->mapWithKeys(fn (Media $media) => [
-                                $media->getKey() => '#'.$media->getKey().' - '.$media->title.' ('.count($media->getFilePaths()).' file(s))',
+            ActionGroup::make([
+                Action::make('reassign')
+                    ->label('Reassign photographer')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('warning')
+                    ->visible(fn (): bool => $this->authenticatedUser()?->isAdmin() ?? false)
+                    ->form([
+                        Forms\Components\Select::make('photographer_id')
+                            ->label('Select Photographer')
+                            ->options(fn (): array => User::query()
+                                ->where('role', 'PHOTOGRAPHER')
+                                ->where('is_active', true)
+                                ->get()
+                                ->pluck('name', 'id')
+                                ->all())
+                            ->searchable()
+                            ->preload()
+                            ->native(false)
+                            ->placeholder('Choose a photographer')
+                            ->required(),
+                        Forms\Components\Textarea::make('reason')
+                            ->label('Reason for reassignment')
+                            ->required()
+                            ->maxLength(1000),
+                    ])
+                    ->modalHeading('Reassign photographer')
+                    ->modalWidth(Width::Large)
+                    ->action(function (CaseModel $record, array $data): void {
+                        $this->applyAdminChange(
+                            $record,
+                            ['photographer_id' => (int) $data['photographer_id']],
+                            (string) $data['reason'],
+                            'Case reassigned',
+                        );
+                    }),
+                Action::make('change_status')
+                    ->label('Change status')
+                    ->icon('heroicon-o-flag')
+                    ->visible(fn (): bool => $this->authenticatedUser()?->isAdmin() ?? false)
+                    ->form([
+                        Forms\Components\Select::make('status')
+                            ->options([
+                                'OPEN' => 'OPEN',
+                                'PENDING_REVIEW' => 'PENDING_REVIEW',
+                                'CLOSED' => 'CLOSED',
+                                'ARCHIVED' => 'ARCHIVED',
                             ])
-                            ->all())
-                        ->required(),
-                    Forms\Components\Textarea::make('reason')
-                        ->label('Reason for removal')
-                        ->required()
-                        ->maxLength(1000),
-                ])
-                ->action(function (CaseModel $record, array $data): void {
-                    $user = $this->authenticatedUser();
-                    abort_unless($user?->isAdmin(), 403);
+                            ->required(),
+                        Forms\Components\Textarea::make('reason')
+                            ->label('Reason')
+                            ->required()
+                            ->maxLength(1000),
+                    ])
+                    ->modalHeading('Change case status')
+                    ->modalWidth(Width::Large)
+                    ->action(function (CaseModel $record, array $data): void {
+                        $this->applyAdminChange(
+                            $record,
+                            ['status' => (string) $data['status']],
+                            (string) $data['reason'],
+                            'Status updated',
+                        );
+                    }),
+                Action::make('remove_media')
+                    ->label('Remove media')
+                    ->icon('heroicon-o-eye-slash')
+                    ->color('danger')
+                    ->visible(fn (CaseModel $record): bool => ($this->authenticatedUser()?->isAdmin() ?? false)
+                        && $record->media()->whereNull('removed_at')->get()->contains(
+                            fn (Media $media): bool => $media->hasActiveFiles(),
+                        ))
+                    ->modalHeading('Remove media from case')
+                    ->modalDescription('Select one file to remove from the active case media. The file is retained for the audit trail.')
+                    ->modalWidth(Width::FourExtraLarge)
+                    ->modalSubmitActionLabel('Confirm removal')
+                    ->requiresConfirmation()
+                    ->form([
+                        Forms\Components\Radio::make('media_file')
+                            ->label('Select a file')
+                            ->options(fn (CaseModel $record): array => $this->getMediaRemovalOptions($record))
+                            ->columns(2)
+                            ->extraAttributes(['class' => 'case-media-removal-list'])
+                            ->columnSpanFull()
+                            ->required(),
+                        Forms\Components\Textarea::make('reason')
+                            ->label('Reason for removal')
+                            ->required()
+                            ->maxLength(1000),
+                    ])
+                    ->action(function (CaseModel $record, array $data): void {
+                        $user = $this->authenticatedUser();
+                        abort_unless($user?->isAdmin(), 403);
 
-                    $media = $record->media()->whereNull('removed_at')->findOrFail($data['media_id']);
+                        $selection = array_pad(explode(':', (string) ($data['media_file'] ?? ''), 2), 2, null);
+                        abort_unless(
+                            is_string($selection[0]) && ctype_digit($selection[0])
+                            && is_string($selection[1]) && ctype_digit($selection[1]),
+                            404,
+                        );
 
-                    DB::transaction(function () use ($record, $media, $data, $user): void {
-                        $media->markRemoved((int) $user->id, (string) $data['reason']);
+                        $media = $record->media()->whereNull('removed_at')->findOrFail((int) $selection[0]);
+                        $path = $media->getFilePaths()[(int) $selection[1]] ?? null;
+                        abort_unless(is_string($path) && ! $media->isFileRemoved($path), 404);
 
-                        CaseLog::create([
-                            'case_id' => $record->getKey(),
-                            'user_id' => $user->id,
-                            'action' => 'MEDIA_REMOVED',
-                            'role' => $user->role,
-                            'description' => "Media #{$media->getKey()} \"{$media->title}\" removed from the case. Files are retained.",
-                            'metadata' => [
-                                'media_id' => $media->getKey(),
-                                'reason' => (string) $data['reason'],
-                                'files' => collect($media->getFilePaths())
-                                    ->map(fn (string $path) => ['path' => $path, 'sha256' => $media->hashFor($path)])
-                                    ->all(),
-                            ],
-                            'ip_address' => request()->ip(),
+                        DB::transaction(function () use ($record, $media, $data, $user, $path): void {
+                            $media->markFileRemoved($path, (int) $user->id, (string) $data['reason']);
+
+                            CaseLog::create([
+                                'case_id' => $record->getKey(),
+                                'user_id' => $user->id,
+                                'action' => 'MEDIA_REMOVED',
+                                'role' => $user->role,
+                                'description' => "A file from media #{$media->getKey()} \"{$media->title}\" was removed from the active case media. The file is retained.",
+                                'metadata' => [
+                                    'media_id' => $media->getKey(),
+                                    'reason' => (string) $data['reason'],
+                                    'files' => [['path' => $path, 'sha256' => $media->hashFor($path)]],
+                                ],
+                                'ip_address' => request()->ip(),
+                            ]);
+                        });
+
+                        $this->record->refresh();
+
+                        Notification::make()->title('Media removed from the case')->success()->send();
+                    }),
+                Action::make('create_exhibit')
+                    ->label('Create Exhibit')
+                    ->icon('heroicon-o-building-library')
+                    ->color('primary')
+                    ->visible(fn (): bool => $this->authenticatedUser()?->isAdmin() ?? false)
+                    ->form([
+                        Forms\Components\CheckboxList::make('photos')
+                            ->label('Select photographs for the exhibit')
+                            ->options(fn (CaseModel $record): array => $this->getExhibitPhotoOptions($record))
+                            ->allowHtml()
+                            ->extraAttributes(['class' => 'case-exhibit-photo-list'])
+                            ->required()
+                            ->columns(2),
+                    ])
+                    ->modalHeading('Create exhibit')
+                    ->modalWidth(Width::ExtraLarge)
+                    ->action(function (CaseModel $record, array $data) {
+                        return redirect()->route('cases.exhibit.preview', [
+                            'case' => $record->getKey(),
+                            'photos' => implode(',', array_map('strval', $data['photos'] ?? [])),
                         ]);
-                    });
-
-                    Notification::make()->title('Media removed from the case')->success()->send();
-                }),
-
-            Action::make('create_exhibit')
-                ->label('Create Exhibit')
-                ->icon('heroicon-o-building-library')
-                ->color('primary')
-                ->visible(fn (): bool => $this->authenticatedUser()?->isAdmin() ?? false)
-                ->form([
-                    Forms\Components\CheckboxList::make('photos')
-                        ->label('Select photographs for the exhibit')
-                        ->options(fn (CaseModel $record): array => $this->getExhibitPhotoOptions($record))
-                        ->allowHtml()
-                        ->extraAttributes(['class' => 'case-exhibit-photo-list'])
-                        ->required()
-                        ->columns(2),
-                ])
-                ->action(function (CaseModel $record, array $data) {
-                    return redirect()->route('cases.exhibit.preview', [
-                        'case' => $record->getKey(),
-                        'photos' => implode(',', array_map('strval', $data['photos'] ?? [])),
-                    ]);
-                }),
+                    }),
+            ])
+                ->label('Manage case')
+                ->icon('heroicon-o-ellipsis-horizontal')
+                ->color('gray')
+                ->button()
+                ->visible(fn (): bool => $this->authenticatedUser()?->isAdmin() ?? false),
 
             Action::make('view_logs')
                 ->label('Logs')
                 ->icon('heroicon-o-clipboard-document-list')
                 ->color('gray')
                 ->modalHeading(fn (CaseModel $record) => "Case Audit Trail - {$record->scene_reference_number}")
+                ->modalWidth(Width::ExtraLarge)
                 ->modalContent(fn (CaseModel $record) => view('filament.pages.case-logs-modal', ['logs' => $record->logs()->with('user')->get()])),
         ];
     }
@@ -203,6 +231,47 @@ class ViewCase extends ViewRecord
         $this->record->refresh();
 
         Notification::make()->title($successTitle)->success()->send();
+    }
+
+    /**
+     * @return array<string, HtmlString>
+     */
+    protected function getMediaRemovalOptions(CaseModel $record): array
+    {
+        $options = [];
+        $disk = EvidenceStorage::disk();
+
+        foreach ($record->media()->whereNull('removed_at')->orderBy('id')->get() as $media) {
+            foreach ($media->getFilePaths() as $index => $path) {
+                if ($media->isFileRemoved($path)) {
+                    continue;
+                }
+
+                $isAvailable = EvidenceStorage::isAcceptablePath($path) && $disk->exists($path);
+                $mime = $isAvailable ? ($disk->mimeType($path) ?: '') : '';
+                $url = $isAvailable ? e(EvidenceStorage::urlFor($media, $index)) : '';
+
+                if ($url !== '' && str_starts_with($mime, 'image/')) {
+                    $preview = '<img src="'.$url.'" alt="Media preview" loading="lazy">';
+                } elseif ($url !== '' && str_starts_with($mime, 'video/')) {
+                    $preview = '<video muted playsinline preload="metadata" src="'.$url.'"></video>';
+                } else {
+                    $preview = '<span class="case-media-removal-preview-fallback">Preview unavailable</span>';
+                }
+
+                $option = '<span class="case-media-removal-card">'
+                    .'<span class="case-media-removal-title">'.e($media->title ?: 'Untitled media').'</span>'
+                    .'<span class="case-media-removal-files"><span class="case-media-removal-file">'
+                    .$preview
+                    .'<span class="case-media-remove-overlay" aria-hidden="true">Remove</span>'
+                    .'</span></span>'
+                    .'</span>';
+
+                $options[$media->getKey().':'.$index] = new HtmlString($option);
+            }
+        }
+
+        return $options;
     }
 
     protected function authenticatedUser(): ?User
@@ -258,7 +327,7 @@ class ViewCase extends ViewRecord
 
         foreach ($record->media()->whereNull('removed_at')->orderBy('id')->get() as $media) {
             foreach ($media->getFilePaths() as $index => $path) {
-                if (! EvidenceStorage::isAcceptablePath($path) || ! $disk->exists($path)) {
+                if ($media->isFileRemoved($path) || ! EvidenceStorage::isAcceptablePath($path) || ! $disk->exists($path)) {
                     continue;
                 }
 
@@ -297,7 +366,7 @@ class ViewCase extends ViewRecord
             }
 
             foreach ($media->getFilePaths() as $index => $path) {
-                if (! isset($selectedPhotos[$media->getKey().':'.$index])) {
+                if (! isset($selectedPhotos[$media->getKey().':'.$index]) || $media->isFileRemoved($path)) {
                     continue;
                 }
 

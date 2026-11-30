@@ -22,6 +22,7 @@ class EvidenceFileController extends Controller
         $path = $media->getFilePaths()[$index] ?? null;
 
         abort_unless(EvidenceStorage::isAcceptablePath($path), 404);
+        abort_if($media->isFileRemoved($path), 410, 'This file was removed from the case.');
         abort_unless(EvidenceStorage::disk()->exists($path), 404);
 
         // BinaryFileResponse supports HTTP Range requests, so videos can seek.

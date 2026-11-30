@@ -17,6 +17,7 @@ use Filament\Forms;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables;
@@ -97,7 +98,7 @@ class CaseResource extends Resource
         return $query;
     }
 
-    /** Statuses selectable in the form. Closing/archiving is an admin action on the case page. */
+    /** Statuses available when creating a case; updates use the admin-only case action. */
     protected static function statusOptions(): array
     {
         return array_combine(CaseModel::PHOTOGRAPHER_STATUSES, CaseModel::PHOTOGRAPHER_STATUSES);
@@ -114,14 +115,14 @@ class CaseResource extends Resource
 
             Forms\Components\TextInput::make('reference_number')
                 ->label('Station Reference (CR Number)')
-                ->required()
+                ->required(fn (string $context): bool => $context === 'create')
                 ->maxLength(100),
 
             Forms\Components\Select::make('station_id')
                 ->relationship('station', 'name')
                 ->searchable()
                 ->preload()
-                ->required(),
+                ->required(fn (string $context): bool => $context === 'create'),
 
             Forms\Components\Select::make('case_type')
                 ->options([
@@ -131,7 +132,7 @@ class CaseResource extends Resource
                     'Indications' => 'Indications',
                     'Other' => 'Other',
                 ])
-                ->required(),
+                ->required(fn (string $context): bool => $context === 'create'),
 
             Forms\Components\Select::make('photographer_id')
                 ->label('Assigned Photographer')
@@ -147,7 +148,8 @@ class CaseResource extends Resource
             Forms\Components\Select::make('status')
                 ->options(fn (): array => static::statusOptions())
                 ->default('OPEN')
-                ->required(),
+                ->required(fn (string $context): bool => $context === 'create')
+                ->visible(fn (): bool => static::authenticatedUser()?->isAdmin() ?? false),
 
             Forms\Components\Textarea::make('circumstances')
                 ->rows(4),
@@ -208,34 +210,6 @@ class CaseResource extends Resource
                     Forms\Components\Textarea::make('notes'),
                 ])->defaultItems(0),
 
-            // Evidence is append-only. This repeater only ever ADDS new items; media that is
-            // already saved is shown on the case page and cannot be edited or removed here.
-            Forms\Components\Repeater::make('media')
-                ->label('Add new media (saved media is permanent and is shown on the case page)')
-                ->visible(fn () => Auth::user()?->role === 'PHOTOGRAPHER')
-                ->addActionLabel('Add media')
-                ->reorderable(false)
-                ->defaultItems(0)
-                ->schema([
-                    Forms\Components\TextInput::make('title')
-                        ->required()
-                        ->maxLength(255)
-                        ->placeholder('e.g. Scene photos'),
-
-                    Forms\Components\FileUpload::make('file_path')
-                        ->label('Files')
-                        ->disk(EvidenceStorage::DISK)
-                        ->directory(EvidenceStorage::DIRECTORY)
-                        ->visibility('private')
-                        ->acceptedFileTypes(EvidenceStorage::ACCEPTED_TYPES)
-                        ->multiple()
-                        ->required()
-                        ->maxSize(512000) // kilobytes: 500 MB per file
-                        ->maxFiles(50)
-                        ->maxParallelUploads(10)
-                        ->previewable(true)
-                        ->removeUploadedFileButtonPosition('center bottom'),
-                ]),
         ]);
     }
 
@@ -252,32 +226,45 @@ class CaseResource extends Resource
                         TextEntry::make('photographer.name')->label('Photographer'),
                         TextEntry::make('status')->badge(),
                     ])
-                    ->columns(3),
+                    ->columns(3)
+                    ->columnSpanFull(),
 
-                Section::make('Circumstances')
+                Grid::make(['default' => 1, 'lg' => 2])
                     ->schema([
-                        TextEntry::make('circumstances')->columnSpanFull()->placeholder('No circumstances recorded.'),
-                        TextEntry::make('cause_of_death')->label('Cause of death'),
+                        Grid::make(1)
+                            ->schema([
+                                Section::make('Circumstances')
+                                    ->schema([
+                                        TextEntry::make('circumstances')->columnSpanFull()->placeholder('No circumstances recorded.'),
+                                        TextEntry::make('cause_of_death')->label('Cause of death'),
+                                    ])
+                                    ->columns(2),
+
+                                Section::make('Persons Involved')
+                                    ->schema([
+                                        ViewEntry::make('people')
+                                            ->label('')
+                                            ->state(fn (CaseModel $record) => $record->people()->get())
+                                            ->view('filament.case-people-grid')
+                                            ->columnSpanFull(),
+                                    ]),
+                            ])
+                            ->columnSpan(1),
+
+                        Section::make('Case Media')
+                            ->description(fn (): ?string => static::authenticatedUser()?->isPhotographer()
+                                ? 'Review uploaded photos and videos. Select a file to open it.'
+                                : null)
+                            ->schema([
+                                ViewEntry::make('media')
+                                    ->hiddenLabel()
+                                    ->state(fn (CaseModel $record) => $record->media()->orderBy('id')->get())
+                                    ->view('filament.case-media-grid')
+                                    ->columnSpanFull(),
+                            ])
+                            ->columnSpan(1),
                     ])
-                    ->columns(2),
-
-                Section::make('Persons Involved')
-                    ->schema([
-                        ViewEntry::make('people')
-                            ->label('')
-                            ->state(fn (CaseModel $record) => $record->people()->get())
-                            ->view('filament.case-people-grid')
-                            ->columnSpanFull(),
-                    ]),
-
-                Section::make('Case Media')
-                    ->schema([
-                        ViewEntry::make('media')
-                            ->label('')
-                            ->state(fn (CaseModel $record) => $record->media()->orderBy('id')->get())
-                            ->view('filament.case-media-grid')
-                            ->columnSpanFull(),
-                    ]),
+                    ->columnSpanFull(),
             ]);
     }
 

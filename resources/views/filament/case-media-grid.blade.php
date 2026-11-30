@@ -1,6 +1,8 @@
 @php
     $items = $getState() ?? [];
-    $grouped = collect($items)->groupBy(fn ($item) => $item->title ?? 'Untitled Media');
+    $grouped = collect($items)
+        ->filter(fn ($item) => $item->isRemoved() || $item->hasActiveFiles())
+        ->groupBy(fn ($item) => $item->title ?? 'Untitled Media');
 @endphp
 
 <div class="case-media-grid">
@@ -19,9 +21,12 @@
                     @endif
 
                     @foreach($media->getFilePaths() as $index => $path)
+                        @if($media->isFileRemoved($path))
+                            @continue
+                        @endif
+
                         @php
                             $url = \App\Services\EvidenceStorage::urlFor($media, $index);
-                            $hash = $media->hashFor($path);
                             $isVideo = str_contains((string) ($media->file_type ?? ''), 'video')
                                 || preg_match('/\.(mp4|mov|avi|m4v|webm|mkv)$/i', (string) $path);
                         @endphp
@@ -30,11 +35,16 @@
                             @if($isVideo)
                                 <video controls preload="metadata" src="{{ $url }}"></video>
                             @else
-                                <img src="{{ $url }}" alt="{{ $title }}" loading="lazy" />
+                                <a
+                                    class="case-media-preview-link"
+                                    href="{{ $url }}"
+                                    target="_blank"
+                                    rel="noopener"
+                                    aria-label="Open full-size preview of {{ $title }}"
+                                >
+                                    <img src="{{ $url }}" alt="{{ $title }}" loading="lazy" />
+                                </a>
                             @endif
-                            <div style="font:11px/1.3 monospace;word-break:break-all;opacity:.7;margin-top:.25rem;">
-                                SHA-256 {{ $hash ? substr($hash, 0, 16).'…' : 'not recorded (legacy item)' }}
-                            </div>
                         </div>
                     @endforeach
                 @endforeach

@@ -9,9 +9,18 @@ use Illuminate\Support\Facades\Auth;
 
 class CaseStatusChart extends ChartWidget
 {
+    protected static ?int $sort = 2;
+
     protected ?string $heading = 'Cases by Status';
 
     protected ?string $description = 'Current case workload by status.';
+
+    public static function canView(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $user->isAdmin();
+    }
 
     protected function getType(): string
     {

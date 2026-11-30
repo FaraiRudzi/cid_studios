@@ -66,7 +66,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->userMenuItems([
                 'profile' => Action::make('profile')
-                    ->label(fn () => trim((Auth::user()?->email ?? 'User').' • '.(Auth::user()?->role ?? 'USER'))),
+                    ->label(fn (): string => trim((Auth::user()?->getFilamentName() ?? 'User').' • '.(Auth::user()?->role ?? 'USER'))),
             ])
             ->middleware([
                 EncryptCookies::class,

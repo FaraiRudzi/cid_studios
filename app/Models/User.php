@@ -16,7 +16,7 @@ class User extends Authenticatable implements FilamentUser, HasName
 
     public function getFilamentName(): string
     {
-        return trim(($this->first_name ?? '').' '.($this->surname ?? '')) ?: ($this->email ?? 'User');
+        return trim(($this->first_name ?? '').' '.($this->surname ?? '')) ?: 'User';
     }
 
     protected $fillable = [

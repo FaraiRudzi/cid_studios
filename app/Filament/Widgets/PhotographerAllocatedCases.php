@@ -14,7 +14,7 @@ class PhotographerAllocatedCases extends TableWidget
 {
     protected static bool $isLazy = false;
 
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 4;
 
     protected int|string|array $columnSpan = 'full';
 
@@ -37,6 +37,7 @@ class PhotographerAllocatedCases extends TableWidget
                 TextColumn::make('scene_reference_number')
                     ->label('Scene Reference')
                     ->url(fn (CaseModel $record): string => CaseResource::getUrl('view', ['record' => $record]))
+                    ->tooltip('Open case details and review uploaded media')
                     ->color('primary')
                     ->searchable()
                     ->sortable(),
