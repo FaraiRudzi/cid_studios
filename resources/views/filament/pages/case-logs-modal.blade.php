@@ -34,7 +34,7 @@
                 @endforeach
 
                 @foreach(($log->metadata['files'] ?? []) as $file)
-                    <div class="text-xs text-gray-500" style="word-break:break-all;">
+                    <div class="break-all text-xs text-gray-500">
                         {{ basename($file['path'] ?? '') }}
                         @if(! empty($file['sha256'])) &middot; SHA-256 {{ substr($file['sha256'], 0, 16) }}… @endif
                         @if(array_key_exists('matches_upload_hash', $file))

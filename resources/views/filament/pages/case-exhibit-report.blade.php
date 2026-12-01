@@ -28,17 +28,15 @@
         .description { margin-top: 1mm; }
         .page-number { bottom: 5mm; position: absolute; right: 8mm; }
         .missing-badge { color: #666; font-size: 10px; }
-        .preview-actions { background: #17202a; display: flex; gap: 10px; justify-content: center; padding: 12px; position: sticky; top: 0; z-index: 2; }
-        .preview-actions a, .preview-actions button { background: #fff; border: 0; color: #17202a; cursor: pointer; font: inherit; padding: 8px 14px; text-decoration: none; }
         @media screen { body { background: #ddd; padding: 16px; } .page { background: #fff; margin: 0 auto 16px; max-width: 794px; width: 100%; } }
-        @media print { .preview-actions { display: none; } body { padding: 0; } }
+        @media print { body { padding: 0; } }
     </style>
 </head>
 <body>
 @if($preview ?? false)
-    <nav class="preview-actions no-print">
-        <button type="button" onclick="window.print()">Print Exhibit</button>
-        <a href="{{ route('cases.exhibit.pdf', ['case' => $case->getKey(), 'photos' => $photos]) }}">Download PDF</a>
+    <nav class="sticky top-0 z-10 flex justify-center gap-2.5 bg-slate-900 p-3 print:hidden">
+        <button class="cursor-pointer rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-slate-100" type="button" onclick="window.print()">Print Exhibit</button>
+        <a class="rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-slate-100" href="{{ route('cases.exhibit.pdf', ['case' => $case->getKey(), 'photos' => $photos]) }}">Download PDF</a>
     </nav>
 @endif
 @forelse(collect($exhibits)->chunk(2) as $pageExhibits)

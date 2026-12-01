@@ -286,6 +286,6 @@ class CasePeopleAndMediaPersistenceTest extends TestCase
         $this->assertStringNotContainsString('scene-front.png', $html);
         $this->assertStringNotContainsString('scene-side.png', $html);
         $this->assertSame(2, substr_count($html, '<img '));
-        $this->assertSame(2, substr_count($html, 'case-media-remove-overlay'));
+        $this->assertSame(2, substr_count($html, '>Remove</span>'));
     }
 }

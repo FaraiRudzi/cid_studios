@@ -130,7 +130,26 @@ class ViewCase extends ViewRecord
                             ->label('Select a file')
                             ->options(fn (CaseModel $record): array => $this->getMediaRemovalOptions($record))
                             ->columns(2)
-                            ->extraAttributes(['class' => 'case-media-removal-list'])
+                            ->extraAttributes([
+                                'class' => implode(' ', [
+                                    '[&_.fi-fo-radio-label]:flex',
+                                    '[&_.fi-fo-radio-label]:items-stretch',
+                                    '[&_.fi-fo-radio-label]:gap-3',
+                                    '[&_.fi-fo-radio-label]:rounded-xl',
+                                    '[&_.fi-fo-radio-label]:border',
+                                    '[&_.fi-fo-radio-label]:border-slate-200',
+                                    '[&_.fi-fo-radio-label]:p-3',
+                                    '[&_.fi-fo-radio-label]:transition-colors',
+                                    '[&_.fi-fo-radio-label:hover]:border-slate-300',
+                                    '[&_.fi-fo-radio-label:has(.fi-radio-input:checked)]:border-[#00205b]',
+                                    '[&_.fi-fo-radio-label:has(.fi-radio-input:checked)]:bg-blue-50',
+                                    '[&_.fi-fo-radio-label:has(.fi-radio-input:checked)]:ring-2',
+                                    '[&_.fi-fo-radio-label:has(.fi-radio-input:checked)]:ring-blue-100',
+                                    '[&_.fi-fo-radio-label-text]:min-w-0',
+                                    '[&_.fi-fo-radio-label-text]:flex-1',
+                                    '[&_.fi-fo-radio-label-text>p]:m-0',
+                                ]),
+                            ])
                             ->columnSpanFull()
                             ->required(),
                         Forms\Components\Textarea::make('reason')
@@ -185,7 +204,29 @@ class ViewCase extends ViewRecord
                             ->label('Select photographs for the exhibit')
                             ->options(fn (CaseModel $record): array => $this->getExhibitPhotoOptions($record))
                             ->allowHtml()
-                            ->extraAttributes(['class' => 'case-exhibit-photo-list'])
+                            ->extraAttributes([
+                                'class' => implode(' ', [
+                                    '[&_.fi-fo-checkbox-list-option]:flex',
+                                    '[&_.fi-fo-checkbox-list-option]:items-center',
+                                    '[&_.fi-fo-checkbox-list-option]:gap-3',
+                                    '[&_.fi-fo-checkbox-list-option]:rounded-xl',
+                                    '[&_.fi-fo-checkbox-list-option]:border',
+                                    '[&_.fi-fo-checkbox-list-option]:border-slate-200',
+                                    '[&_.fi-fo-checkbox-list-option]:p-3',
+                                    '[&_.fi-fo-checkbox-list-option]:transition-colors',
+                                    '[&_.fi-fo-checkbox-list-option:hover]:border-slate-300',
+                                    '[&_.fi-fo-checkbox-list-option:has(.fi-checkbox-input:checked)]:border-[#00205b]',
+                                    '[&_.fi-fo-checkbox-list-option:has(.fi-checkbox-input:checked)]:bg-blue-50',
+                                    '[&_.fi-fo-checkbox-list-option:has(.fi-checkbox-input:checked)]:ring-2',
+                                    '[&_.fi-fo-checkbox-list-option:has(.fi-checkbox-input:checked)]:ring-blue-100',
+                                    '[&_.fi-checkbox-input]:h-5',
+                                    '[&_.fi-checkbox-input]:w-5',
+                                    '[&_.fi-checkbox-input]:cursor-pointer',
+                                    '[&_.fi-checkbox-input]:accent-[#00205b]',
+                                    '[&_.fi-fo-checkbox-list-option-text]:min-w-0',
+                                    '[&_.fi-fo-checkbox-list-option-text]:flex-1',
+                                ]),
+                            ])
                             ->required()
                             ->columns(2),
                     ])
@@ -252,20 +293,19 @@ class ViewCase extends ViewRecord
                 $url = $isAvailable ? e(EvidenceStorage::urlFor($media, $index)) : '';
 
                 if ($url !== '' && str_starts_with($mime, 'image/')) {
-                    $preview = '<img src="'.$url.'" alt="Media preview" loading="lazy">';
+                    $preview = '<img class="block h-28 w-full object-cover" src="'.$url.'" alt="Media preview" loading="lazy">';
                 } elseif ($url !== '' && str_starts_with($mime, 'video/')) {
-                    $preview = '<video muted playsinline preload="metadata" src="'.$url.'"></video>';
+                    $preview = '<video class="block h-28 w-full object-cover" muted playsinline preload="metadata" src="'.$url.'"></video>';
                 } else {
-                    $preview = '<span class="case-media-removal-preview-fallback">Preview unavailable</span>';
+                    $preview = '<span class="grid h-28 w-full place-items-center bg-slate-100 text-xs text-slate-600">Preview unavailable</span>';
                 }
 
-                $option = '<span class="case-media-removal-card">'
-                    .'<span class="case-media-removal-title">'.e($media->title ?: 'Untitled media').'</span>'
-                    .'<span class="case-media-removal-files"><span class="case-media-removal-file">'
+                $option = '<span class="grid w-full gap-2">'
+                    .'<span class="text-sm font-bold text-[#00205b]">'.e($media->title ?: 'Untitled media').'</span>'
+                    .'<span class="group relative block overflow-hidden rounded-lg border border-slate-200 bg-slate-950">'
                     .$preview
-                    .'<span class="case-media-remove-overlay" aria-hidden="true">Remove</span>'
-                    .'</span></span>'
-                    .'</span>';
+                    .'<span class="pointer-events-none absolute inset-0 grid place-items-center bg-red-800/85 text-sm font-semibold text-white opacity-0 transition group-hover:opacity-100" aria-hidden="true">Remove</span>'
+                    .'</span></span>';
 
                 $options[$media->getKey().':'.$index] = new HtmlString($option);
             }
@@ -337,7 +377,7 @@ class ViewCase extends ViewRecord
 
                 $imageUrl = e(EvidenceStorage::urlFor($media, $index));
 
-                $options[$media->getKey().':'.$index] = '<img class="case-exhibit-photo" src="'.$imageUrl.'" alt="Photograph '.($index + 1).'">';
+                $options[$media->getKey().':'.$index] = '<img class="block h-32 w-full cursor-pointer rounded-lg bg-slate-100 object-contain" src="'.$imageUrl.'" alt="Photograph '.($index + 1).'">';
             }
         }
 
