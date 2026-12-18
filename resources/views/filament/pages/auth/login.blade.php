@@ -77,19 +77,7 @@
                         </h2>
                     </div>
 
-                    {{-- Login form engine configured for Filament v5 --}}
-                    <form wire:submit="authenticate" class="space-y-6">
-                        {{-- Injects native username/password elements dynamically --}}
-                        {{ $this->form }}
-
-                        <div class="pt-2">
-                            <x-filament::actions
-                                :actions="$this->getFormActions()"
-                                alignment="start"
-                                full-width
-                            />
-                        </div>
-                    </form>
+                    {{ $this->content }}
 
                     {{-- Security compliance footer --}}
                     <div class="mt-8 border-t border-gray-200 pt-6">

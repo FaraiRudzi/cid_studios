@@ -10,9 +10,11 @@ use App\Models\Media;
 use App\Models\Person;
 use App\Models\Station;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
@@ -40,6 +42,9 @@ class EvidenceIntegrityTest extends TestCase
         $this->admin = User::factory()->create(['role' => 'ADMIN']);
         $this->photographer = User::factory()->create(['role' => 'PHOTOGRAPHER']);
         $this->otherPhotographer = User::factory()->create(['role' => 'PHOTOGRAPHER']);
+        $this->admin->saveAppAuthenticationSecret('test-only-totp-secret');
+        $this->photographer->saveAppAuthenticationSecret('test-only-totp-secret');
+        $this->otherPhotographer->saveAppAuthenticationSecret('test-only-totp-secret');
         $this->station = Station::create(['name' => 'Harare Central']);
     }
 
@@ -367,6 +372,24 @@ class EvidenceIntegrityTest extends TestCase
         $this->assertSame(0, Media::count());
     }
 
+    public function test_uploads_are_rejected_when_the_file_count_exceeds_the_action_limit(): void
+    {
+        $case = $this->makeCase();
+        $paths = [];
+
+        for ($index = 1; $index <= 6; $index++) {
+            $paths[] = $this->putFile("count-limit-{$index}.jpg");
+        }
+
+        $this->actingAs($this->photographer);
+        $this->expectException(ValidationException::class);
+
+        CaseResource::syncCaseMedia($case, [[
+            'title' => 'Too many files',
+            'file_path' => $paths,
+        ]]);
+    }
+
     public function test_a_file_already_attached_to_another_case_cannot_be_claimed(): void
     {
         $caseA = $this->makeCase();
@@ -420,12 +443,23 @@ class EvidenceIntegrityTest extends TestCase
         return route('cases.media.file', ['case' => $media->case_id, 'media' => $media->id, 'index' => 0]);
     }
 
-    public function test_guests_cannot_read_evidence_files(): void
+    public function test_guests_are_redirected_to_login_before_evidence_files_are_checked(): void
     {
         $media = $this->makeMedia($this->makeCase());
         $this->app['auth']->forgetGuards(); // makeCase() acted as an admin; start the request as a guest
 
-        $this->get($this->fileUrl($media))->assertStatus(401);
+        $this->get($this->fileUrl($media))
+            ->assertRedirect(route('filament.admin.auth.login'));
+    }
+
+    public function test_users_cannot_read_evidence_before_setting_up_mfa(): void
+    {
+        $media = $this->makeMedia($this->makeCase());
+        $unconfiguredUser = User::factory()->create(['role' => 'PHOTOGRAPHER']);
+
+        $this->actingAs($unconfiguredUser)
+            ->get($this->fileUrl($media))
+            ->assertRedirect(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
     }
 
     public function test_the_assigned_photographer_can_read_the_file_and_it_is_not_cacheable(): void

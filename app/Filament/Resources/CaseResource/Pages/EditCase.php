@@ -104,9 +104,9 @@ class EditCase extends EditRecord
                     ->acceptedFileTypes(EvidenceStorage::ACCEPTED_TYPES)
                     ->multiple()
                     ->required()
-                    ->maxSize(512000)
-                    ->maxFiles(50)
-                    ->maxParallelUploads(10)
+                    ->maxSize(EvidenceStorage::MAX_FILE_SIZE_KB)
+                    ->maxFiles(EvidenceStorage::MAX_FILES_PER_UPLOAD)
+                    ->maxParallelUploads(3)
                     ->previewable(true)
                     ->removeUploadedFileButtonPosition('center bottom'),
             ])

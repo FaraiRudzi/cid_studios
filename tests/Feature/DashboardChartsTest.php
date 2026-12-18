@@ -21,6 +21,7 @@ class DashboardChartsTest extends TestCase
     {
         /** @var User $admin */
         $admin = User::factory()->create(['role' => 'ADMIN']);
+        $admin->saveAppAuthenticationSecret('test-only-totp-secret');
 
         $this->actingAs($admin)
             ->get('/')
@@ -44,8 +45,10 @@ class DashboardChartsTest extends TestCase
             'surname' => 'Operator',
             'email' => 'camera@example.test',
         ]);
+        $photographer->saveAppAuthenticationSecret('test-only-totp-secret');
         /** @var User $otherPhotographer */
         $otherPhotographer = User::factory()->create(['role' => 'PHOTOGRAPHER']);
+        $otherPhotographer->saveAppAuthenticationSecret('test-only-totp-secret');
         $station = Station::query()->create(['name' => 'Central Station']);
 
         $allocatedCase = CaseModel::query()->create([

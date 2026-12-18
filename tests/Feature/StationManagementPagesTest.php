@@ -11,9 +11,17 @@ class StationManagementPagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_station_view_includes_edit_and_delete_actions(): void
+    private function makeMfaEnabledAdmin(): User
     {
         $admin = User::factory()->createOne(['role' => 'ADMIN']);
+        $admin->saveAppAuthenticationSecret('test-only-totp-secret');
+
+        return $admin;
+    }
+
+    public function test_station_view_includes_edit_and_delete_actions(): void
+    {
+        $admin = $this->makeMfaEnabledAdmin();
         $station = Station::create(['name' => 'Central Station']);
 
         $this->actingAs($admin)
@@ -29,7 +37,7 @@ class StationManagementPagesTest extends TestCase
 
     public function test_station_and_user_edit_pages_have_a_single_cancel_button(): void
     {
-        $admin = User::factory()->createOne(['role' => 'ADMIN']);
+        $admin = $this->makeMfaEnabledAdmin();
         $station = Station::create(['name' => 'Central Station']);
         $user = User::factory()->create();
 
@@ -47,7 +55,7 @@ class StationManagementPagesTest extends TestCase
 
     public function test_station_list_only_offers_edit_and_edit_page_offers_delete_when_allowed(): void
     {
-        $admin = User::factory()->createOne(['role' => 'ADMIN']);
+        $admin = $this->makeMfaEnabledAdmin();
         $station = Station::create(['name' => 'Central Station']);
 
         $this->actingAs($admin)
@@ -64,7 +72,7 @@ class StationManagementPagesTest extends TestCase
 
     public function test_station_and_user_create_actions_are_in_the_table_toolbar(): void
     {
-        $admin = User::factory()->createOne(['role' => 'ADMIN']);
+        $admin = $this->makeMfaEnabledAdmin();
 
         $this->actingAs($admin)
             ->get('/stations')

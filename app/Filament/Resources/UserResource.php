@@ -18,6 +18,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 
 class UserResource extends Resource
 {
@@ -58,13 +59,16 @@ class UserResource extends Resource
             Forms\Components\TextInput::make('email')
                 ->email()
                 ->required()
+                ->maxLength(255)
+                ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? mb_strtolower(trim($state)) : null)
                 ->unique(ignoreRecord: true),
             Forms\Components\TextInput::make('password')
                 ->password()
                 ->revealable()
                 ->required(fn (string $context): bool => $context === 'create')
-                ->minLength(12)
+                ->minLength(16)
                 ->maxLength(255)
+                ->rules([Password::defaults()])
                 ->dehydrateStateUsing(fn (?string $state) => filled($state) ? Hash::make($state) : null)
                 ->dehydrated(fn (?string $state): bool => filled($state)),
             Forms\Components\TextInput::make('phone_number')
@@ -81,6 +85,7 @@ class UserResource extends Resource
                     'ADMIN' => 'ADMIN',
                     'PHOTOGRAPHER' => 'PHOTOGRAPHER',
                 ])
+                ->rule('in:ADMIN,PHOTOGRAPHER')
                 ->required(),
             Forms\Components\Toggle::make('is_active')
                 ->default(true),

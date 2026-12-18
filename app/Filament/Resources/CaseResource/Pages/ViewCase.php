@@ -24,10 +24,16 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\ValidationException;
 
 class ViewCase extends ViewRecord
 {
     protected static string $resource = CaseResource::class;
+
+    private const MAX_EXHIBIT_PHOTOS = 20;
+
+    private const MAX_EXHIBIT_SIZE_BYTES = 52428800;
 
     public function mount(int|string $record): void
     {
@@ -64,6 +70,13 @@ class ViewCase extends ViewRecord
                                 ->get()
                                 ->pluck('name', 'id')
                                 ->all())
+                            ->exists(
+                                table: 'users',
+                                column: 'id',
+                                modifyRuleUsing: fn (Exists $rule): Exists => $rule
+                                    ->where('role', 'PHOTOGRAPHER')
+                                    ->where('is_active', true),
+                            )
                             ->searchable()
                             ->preload()
                             ->native(false)
@@ -96,6 +109,7 @@ class ViewCase extends ViewRecord
                                 'CLOSED' => 'CLOSED',
                                 'ARCHIVED' => 'ARCHIVED',
                             ])
+                            ->rule('in:OPEN,PENDING_REVIEW,CLOSED,ARCHIVED')
                             ->required(),
                         Forms\Components\Textarea::make('reason')
                             ->label('Reason')
@@ -204,6 +218,7 @@ class ViewCase extends ViewRecord
                             ->label('Select photographs for the exhibit')
                             ->options(fn (CaseModel $record): array => $this->getExhibitPhotoOptions($record))
                             ->allowHtml()
+                            ->maxItems(self::MAX_EXHIBIT_PHOTOS)
                             ->extraAttributes([
                                 'class' => implode(' ', [
                                     '[&_.fi-fo-checkbox-list-option]:flex',
@@ -334,6 +349,14 @@ class ViewCase extends ViewRecord
 
     public static function getExhibitData(CaseModel $record, array $selectedPhotos): array
     {
+        if (count($selectedPhotos) > self::MAX_EXHIBIT_PHOTOS || collect($selectedPhotos)->contains(
+            fn (mixed $photo): bool => ! is_string($photo) || ! preg_match('/^\d+:\d+$/D', $photo),
+        )) {
+            throw ValidationException::withMessages([
+                'photos' => 'Select no more than 20 valid photographs per exhibit.',
+            ]);
+        }
+
         $record->load(['media.uploader', 'station', 'photographer']);
 
         return self::buildExhibits($record, $selectedPhotos);
@@ -399,6 +422,7 @@ class ViewCase extends ViewRecord
         ])))->render($qrData);
         $exhibits = [];
         $disk = EvidenceStorage::disk();
+        $totalSize = 0;
 
         foreach ($record->media as $media) {
             if ($media->isRemoved()) {
@@ -420,6 +444,14 @@ class ViewCase extends ViewRecord
                 }
 
                 $absolutePath = $disk->path($path);
+                $fileSize = (int) $disk->size($path);
+                if ($totalSize + $fileSize > self::MAX_EXHIBIT_SIZE_BYTES) {
+                    throw ValidationException::withMessages([
+                        'photos' => 'The selected photographs exceed the 50 MB exhibit limit.',
+                    ]);
+                }
+
+                $totalSize += $fileSize;
                 $hash = hash_file('sha256', $absolutePath);
                 $recorded = $media->hashFor($path);
 

@@ -12,6 +12,17 @@ class EditStation extends EditRecord
 {
     protected static string $resource = StationResource::class;
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $station = $this->getRecord();
+
+        if ($station instanceof Station) {
+            $data['province_id'] = $station->district?->province_id;
+        }
+
+        return $data;
+    }
+
     protected function getHeaderActions(): array
     {
         return [

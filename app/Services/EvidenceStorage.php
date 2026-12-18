@@ -17,6 +17,12 @@ final class EvidenceStorage
 
     public const DIRECTORY = 'case-media';
 
+    public const MAX_FILE_SIZE_KB = 102400;
+
+    public const MAX_FILES_PER_UPLOAD = 5;
+
+    public const MAX_UPLOAD_SIZE_BYTES = 524288000;
+
     /** Explicit list on purpose: image/* would also allow SVG, which can carry scripts. */
     public const ACCEPTED_TYPES = [
         'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/tiff',

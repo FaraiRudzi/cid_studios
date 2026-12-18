@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\ValidationException;
 
 class CaseResource extends Resource
 {
@@ -132,6 +134,7 @@ class CaseResource extends Resource
                     'Indications' => 'Indications',
                     'Other' => 'Other',
                 ])
+                ->rule('in:Sudden Death,Murder,ID Parade,Indications,Other')
                 ->required(fn (string $context): bool => $context === 'create'),
 
             Forms\Components\Select::make('photographer_id')
@@ -142,17 +145,26 @@ class CaseResource extends Resource
                     ->get()
                     ->pluck('name', 'id')
                     ->all())
+                ->exists(
+                    table: 'users',
+                    column: 'id',
+                    modifyRuleUsing: fn (Exists $rule): Exists => $rule
+                        ->where('role', 'PHOTOGRAPHER')
+                        ->where('is_active', true),
+                )
                 ->required()
                 ->visible(fn () => Auth::user()?->role === 'ADMIN'),
 
             Forms\Components\Select::make('status')
                 ->options(fn (): array => static::statusOptions())
                 ->default('OPEN')
+                ->rule('in:OPEN,PENDING_REVIEW')
                 ->required(fn (string $context): bool => $context === 'create')
                 ->visible(fn (): bool => static::authenticatedUser()?->isAdmin() ?? false),
 
             Forms\Components\Textarea::make('circumstances')
-                ->rows(4),
+                ->rows(4)
+                ->maxLength(10000),
 
             Forms\Components\TextInput::make('cause_of_death')
                 ->maxLength(255),
@@ -160,6 +172,7 @@ class CaseResource extends Resource
             Forms\Components\Repeater::make('people')
                 ->label('Case participants')
                 ->addActionLabel('Add person')
+                ->maxItems(50)
                 ->itemLabel(fn (array $state): ?string => (
                     ($state['role'] ?? null)
                         ? ucfirst($state['role']).' • '.trim((($state['first_name'] ?? '').' '.($state['surname'] ?? '')))
@@ -176,18 +189,24 @@ class CaseResource extends Resource
                             'witness' => 'Witness',
                             'other' => 'Other',
                         ])
+                        ->rule('in:informant,deceased,accused,complainant,witness,other')
                         ->required()
                         ->placeholder('Select role'),
 
-                    Forms\Components\TextInput::make('first_name')->required(),
+                    Forms\Components\TextInput::make('first_name')
+                        ->required()
+                        ->maxLength(100),
 
-                    Forms\Components\TextInput::make('surname')->required(),
+                    Forms\Components\TextInput::make('surname')
+                        ->required()
+                        ->maxLength(100),
 
                     Forms\Components\TextInput::make('id_number')
                         ->label('ID Number')
                         ->live()
                         ->inputMode('text')
                         ->rule('regex:/^\d{2}-\d{6,7}[A-Z]\d{2}$/i')
+                        ->maxLength(20)
                         ->helperText('Format: 18-118656Q18'),
 
                     Forms\Components\Radio::make('gender')
@@ -196,6 +215,7 @@ class CaseResource extends Resource
                             'FEMALE' => 'FEMALE',
                             'UNKNOWN' => 'UNKNOWN',
                         ])
+                        ->rule('in:MALE,FEMALE,UNKNOWN')
                         ->inline()
                         ->columnSpanFull(),
 
@@ -203,11 +223,15 @@ class CaseResource extends Resource
                         ->live()
                         ->tel()
                         ->inputMode('tel')
-                        ->rule('regex:/^(?:\+263|00263|0)(?:7[1-8]|7[7-9])\d{7}$/'),
+                        ->rule('regex:/^(?:\+263|00263|0)(?:7[1-8]|7[7-9])\d{7}$/')
+                        ->maxLength(13),
 
-                    Forms\Components\Textarea::make('address')->rows(2),
+                    Forms\Components\Textarea::make('address')
+                        ->rows(2)
+                        ->maxLength(2000),
 
-                    Forms\Components\Textarea::make('notes'),
+                    Forms\Components\Textarea::make('notes')
+                        ->maxLength(2000),
                 ])->defaultItems(0),
 
         ]);
@@ -446,6 +470,8 @@ class CaseResource extends Resource
 
         $disk = EvidenceStorage::disk();
         $known = $case->media()->get()->flatMap(fn (Media $existing) => $existing->getFilePaths())->all();
+        $totalUploadSize = 0;
+        $totalUploadFiles = 0;
 
         foreach ($media as $item) {
             if (! is_array($item)) {
@@ -465,14 +491,42 @@ class CaseResource extends Resource
                 continue;
             }
 
+            $totalUploadFiles += $paths->count();
+            if ($totalUploadFiles > EvidenceStorage::MAX_FILES_PER_UPLOAD) {
+                throw ValidationException::withMessages([
+                    'file_path' => 'You can upload no more than 5 files at once.',
+                ]);
+            }
+
             $hashes = [];
             $size = 0;
             $mimes = [];
 
             foreach ($paths as $path) {
+                $fileSize = (int) $disk->size($path);
+                if ($fileSize > EvidenceStorage::MAX_FILE_SIZE_KB * 1024) {
+                    throw ValidationException::withMessages([
+                        'file_path' => 'Each evidence file must be 100 MB or smaller.',
+                    ]);
+                }
+
+                $totalUploadSize += $fileSize;
+                if ($totalUploadSize > EvidenceStorage::MAX_UPLOAD_SIZE_BYTES) {
+                    throw ValidationException::withMessages([
+                        'file_path' => 'The combined upload size must be 500 MB or smaller.',
+                    ]);
+                }
+
+                $mime = $disk->mimeType($path) ?: 'application/octet-stream';
+                if (! in_array($mime, EvidenceStorage::ACCEPTED_TYPES, true)) {
+                    throw ValidationException::withMessages([
+                        'file_path' => 'The uploaded file type is not supported.',
+                    ]);
+                }
+
                 $hashes[$path] = EvidenceStorage::sha256($path);
-                $size += (int) $disk->size($path);
-                $mimes[] = $disk->mimeType($path) ?: 'application/octet-stream';
+                $size += $fileSize;
+                $mimes[] = $mime;
             }
 
             $mimes = array_values(array_unique($mimes));

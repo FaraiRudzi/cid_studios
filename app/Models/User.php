@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
@@ -9,10 +13,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use SensitiveParameter;
 
-class User extends Authenticatable implements FilamentUser, HasName
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasName
 {
     use HasFactory, Notifiable;
+    use InteractsWithAppAuthentication, InteractsWithAppAuthenticationRecovery;
 
     public function getFilamentName(): string
     {
@@ -37,6 +43,11 @@ class User extends Authenticatable implements FilamentUser, HasName
         return trim((string) ($this->first_name ?? '').' '.(string) ($this->surname ?? ''));
     }
 
+    public function setEmailAttribute(#[SensitiveParameter] ?string $email): void
+    {
+        $this->attributes['email'] = filled($email) ? mb_strtolower(trim($email)) : $email;
+    }
+
     protected function casts(): array
     {
         return [
@@ -47,7 +58,7 @@ class User extends Authenticatable implements FilamentUser, HasName
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return (bool) ($this->is_active ?? true);
+        return $this->is_active === true;
     }
 
     public function isAdmin(): bool
@@ -63,7 +74,7 @@ class User extends Authenticatable implements FilamentUser, HasName
     /** Single source of truth for "may this user see this case and its evidence?". */
     public function canAccessCase(CaseModel $case): bool
     {
-        if (! ($this->is_active ?? true)) {
+        if ($this->is_active !== true) {
             return false;
         }
 

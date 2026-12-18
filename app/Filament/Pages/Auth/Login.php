@@ -2,10 +2,18 @@
 
 namespace App\Filament\Pages\Auth;
 
-use Filament\Auth\Pages\Login as BaseAuthLogin; 
+use Filament\Auth\Pages\Login as BaseAuthLogin;
+use SensitiveParameter;
 
 class Login extends BaseAuthLogin
 {
-    // FIX: Remove 'static' so it complies with the parent class property signature
     protected string $view = 'filament.pages.auth.login';
+
+    protected function getCredentialsFromFormData(#[SensitiveParameter] array $data): array
+    {
+        return [
+            'email' => mb_strtolower(trim((string) $data['email'])),
+            'password' => $data['password'],
+        ];
+    }
 }

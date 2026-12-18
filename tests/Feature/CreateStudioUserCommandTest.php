@@ -16,12 +16,14 @@ class CreateStudioUserCommandTest extends TestCase
         $this->artisan('studio:user:create', [
             '--first_name' => 'Farai',
             '--surname' => 'Rudzi',
-            '--email' => 'farai@example.com',
-            '--password' => 'SecretPass123',
+            '--email' => 'Farai@Example.com',
             '--force_number' => '1234',
             '--phone_number' => '0771234567',
             '--role' => 'ADMIN',
-        ])->assertSuccessful();
+        ])
+            ->expectsQuestion('Password', 'SecurePassphrase2026!')
+            ->expectsQuestion('Confirm password', 'SecurePassphrase2026!')
+            ->assertSuccessful();
 
         $user = User::query()->where('email', 'farai@example.com')->firstOrFail();
 
