@@ -9,7 +9,6 @@ use App\Filament\Widgets\CaseStatusChart;
 use App\Filament\Widgets\PhotographerAllocatedCases;
 use App\Filament\Widgets\PhotographerStatsOverview;
 use Filament\Actions\Action;
-use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -35,8 +34,6 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('/')
             ->login(Login::class)       // Enables custom split login page
-            // 
-            ->passwordReset()            // Enables "Forgot Password?" link
             ->passwordReset(RequestPasswordReset::class)
             ->brandName('CID Studios')
             ->favicon(asset('badge.jpeg'))

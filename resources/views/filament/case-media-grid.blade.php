@@ -15,7 +15,7 @@
                         <div class="flex min-h-48 flex-col justify-center rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-sm text-slate-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-slate-200">
                             Removed {{ $media->removed_at?->format('d M Y H:i') }}
                             @if($media->removal_reason) &mdash; {{ $media->removal_reason }} @endif
-                            <br>The file and record are retained for the audit trail.
+                            <br>The file and record are retained for the audit.
                         </div>
                         @continue
                     @endif

@@ -12,7 +12,6 @@ use App\Models\District;
 use App\Models\Province;
 use App\Models\Station;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -22,26 +21,24 @@ class LocationHierarchyTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function makeMfaEnabledAdmin(): User
+    private function makeAdmin(): User
     {
-        $admin = User::factory()->createOne(['role' => 'ADMIN']);
-        $admin->saveAppAuthenticationSecret('test-only-totp-secret');
-
-        return $admin;
+        return User::factory()->createOne(['role' => 'ADMIN']);
     }
 
-    public function test_panel_redirects_users_who_have_not_set_up_mfa(): void
+    public function test_panel_does_not_require_mfa_setup(): void
     {
         $admin = User::factory()->createOne(['role' => 'ADMIN']);
 
         $this->actingAs($admin)
             ->get('/stations')
-            ->assertRedirect(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
+            ->assertOk()
+            ->assertSee('Stations');
     }
 
     public function test_admin_can_create_provinces_and_districts_and_sidebar_order_is_hierarchical(): void
     {
-        $admin = $this->makeMfaEnabledAdmin();
+        $admin = $this->makeAdmin();
 
         $this->actingAs($admin)
             ->get('/provinces')
@@ -93,7 +90,7 @@ class LocationHierarchyTest extends TestCase
 
     public function test_station_district_options_are_filtered_by_selected_province(): void
     {
-        $admin = $this->makeMfaEnabledAdmin();
+        $admin = $this->makeAdmin();
         $province = Province::create(['name' => 'Mashonaland East']);
         $otherProvince = Province::create(['name' => 'Manicaland']);
         $district = District::create([
@@ -119,7 +116,7 @@ class LocationHierarchyTest extends TestCase
 
     public function test_station_creation_saves_code_and_district_and_shows_its_province(): void
     {
-        $admin = $this->makeMfaEnabledAdmin();
+        $admin = $this->makeAdmin();
         $province = Province::create(['name' => 'Mashonaland East']);
         $district = District::create([
             'name' => 'Marondera',
@@ -168,7 +165,7 @@ class LocationHierarchyTest extends TestCase
 
     public function test_station_district_must_belong_to_the_selected_province(): void
     {
-        $admin = $this->makeMfaEnabledAdmin();
+        $admin = $this->makeAdmin();
         $province = Province::create(['name' => 'Mashonaland East']);
         $otherProvince = Province::create(['name' => 'Manicaland']);
         $otherDistrict = District::create([

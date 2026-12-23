@@ -4,16 +4,15 @@ use App\Filament\Resources\CaseResource\Pages\ViewCase;
 use App\Http\Controllers\EvidenceFileController;
 use App\Models\CaseModel;
 use App\Models\User;
-use Filament\Auth\MultiFactor\Http\Middleware\EnsureMultiFactorAuthenticationIsEnabled;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Evidence files are served only here, after authentication and MFA enforcement.
+// Evidence files are served only here, after authentication.
 Route::get('/evidence/cases/{case}/media/{media}/{index}', EvidenceFileController::class)
     ->whereNumber(['case', 'media', 'index'])
     ->name('cases.media.file')
-    ->middleware(['auth', EnsureMultiFactorAuthenticationIsEnabled::class, 'throttle:120,1']);
+    ->middleware(['auth', 'throttle:120,1']);
 
 Route::get('/admin/cases/{case}/exhibit/preview', function (Request $request, CaseModel $case) {
     $user = Auth::user();
@@ -33,7 +32,6 @@ Route::get('/admin/cases/{case}/exhibit/preview', function (Request $request, Ca
     ]);
 })->name('cases.exhibit.preview')->middleware([
     'auth',
-    EnsureMultiFactorAuthenticationIsEnabled::class,
     'throttle:10,1',
 ]);
 
@@ -48,6 +46,5 @@ Route::get('/admin/cases/{case}/exhibit/pdf', function (Request $request, CaseMo
     return ViewCase::generateExhibitPdf($case, $selectedPhotos);
 })->name('cases.exhibit.pdf')->middleware([
     'auth',
-    EnsureMultiFactorAuthenticationIsEnabled::class,
     'throttle:10,1',
 ]);

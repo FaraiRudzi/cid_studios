@@ -10,7 +10,6 @@ use App\Models\Media;
 use App\Models\Person;
 use App\Models\Station;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -42,9 +41,6 @@ class EvidenceIntegrityTest extends TestCase
         $this->admin = User::factory()->create(['role' => 'ADMIN']);
         $this->photographer = User::factory()->create(['role' => 'PHOTOGRAPHER']);
         $this->otherPhotographer = User::factory()->create(['role' => 'PHOTOGRAPHER']);
-        $this->admin->saveAppAuthenticationSecret('test-only-totp-secret');
-        $this->photographer->saveAppAuthenticationSecret('test-only-totp-secret');
-        $this->otherPhotographer->saveAppAuthenticationSecret('test-only-totp-secret');
         $this->station = Station::create(['name' => 'Harare Central']);
     }
 
@@ -452,17 +448,7 @@ class EvidenceIntegrityTest extends TestCase
             ->assertRedirect(route('filament.admin.auth.login'));
     }
 
-    public function test_users_cannot_read_evidence_before_setting_up_mfa(): void
-    {
-        $media = $this->makeMedia($this->makeCase());
-        $unconfiguredUser = User::factory()->create(['role' => 'PHOTOGRAPHER']);
-
-        $this->actingAs($unconfiguredUser)
-            ->get($this->fileUrl($media))
-            ->assertRedirect(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
-    }
-
-    public function test_the_assigned_photographer_can_read_the_file_and_it_is_not_cacheable(): void
+    public function test_the_assigned_photographer_can_read_the_file_without_mfa_and_it_is_not_cacheable(): void
     {
         $media = $this->makeMedia($this->makeCase());
 
