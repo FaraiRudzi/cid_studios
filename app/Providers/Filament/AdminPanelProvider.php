@@ -35,11 +35,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('/')
             ->login(Login::class)       // Enables custom split login page
-            ->multiFactorAuthentication([
-                AppAuthentication::make()
-                    ->recoverable()
-                    ->codeWindow(1),
-            ], isRequired: true)
+            // 
             ->passwordReset()            // Enables "Forgot Password?" link
             ->passwordReset(RequestPasswordReset::class)
             ->brandName('CID Studios')

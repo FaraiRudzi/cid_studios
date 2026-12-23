@@ -36,7 +36,7 @@
         </div>
 
         <p class="mt-6 text-center text-xs text-gray-400">
-            &copy; {{ date('Y') }} CID Studios &bull; Secure Forensic Media Management
+            &copy; {{ date('Y') }} CID Studios &bull; Secure Media Management
         </p>
 
     </div>
