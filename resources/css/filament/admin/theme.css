@@ -1,0 +1,741 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+:root {
+    --studio-page-width: 100%;
+    --studio-ink: #10243e;
+    --studio-muted: #62748a;
+    --studio-line: #dbe4ee;
+    --studio-surface: #ffffff;
+    --studio-canvas: #f3f7fb;
+    --studio-navy: #00205b;
+    --studio-gold: #fce300;
+}
+
+:root, .dark {
+    --primary-50: 240 244 255;
+    --primary-500: 0 32 91;
+    --primary-600: 0 26 74;
+    --warning-500: 252 227 0;
+}
+
+.dark {
+    --studio-ink: #e7eef7;
+    --studio-muted: #a8b7c9;
+    --studio-line: #2c4058;
+    --studio-surface: #13243a;
+    --studio-canvas: #0b1728;
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+    font-family: 'DM Sans', 'Segoe UI', sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+.fi-logo,
+.fi-sidebar-group-label {
+    font-family: 'Space Grotesk', 'Segoe UI', sans-serif;
+}
+
+.fi-header-heading,
+.fi-section-header-heading,
+.fi-wi-stats-overview-stat-value {
+    color: var(--studio-ink);
+    font-family: 'Space Grotesk', 'Segoe UI', sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.fi-header-heading {
+    font-size: clamp(1.45rem, 2vw, 2rem);
+    line-height: 1.15;
+}
+
+.fi-section-header-heading {
+    font-size: 1.05rem;
+}
+
+.fi-header-subheading,
+.fi-section-header-description {
+    color: var(--studio-muted);
+    line-height: 1.5;
+}
+
+.fi-resource-create-record-page .fi-page-content {
+    width: min(100%, 72rem);
+    margin-inline: auto;
+}
+
+.fi-resource-create-record-page .fi-page-header,
+.fi-resource-create-record-page .fi-form-actions {
+    width: min(100%, 72rem);
+    margin-inline: auto;
+}
+
+.fi-resource-create-record-page .fi-form-actions {
+    justify-content: flex-end;
+    gap: 0.65rem;
+    padding-top: 1.25rem;
+}
+
+body {
+    color: var(--studio-ink);
+    background: var(--studio-canvas);
+}
+
+::selection {
+    color: var(--studio-navy);
+    background: var(--studio-gold);
+}
+
+.fi-sidebar,
+.fi-sidebar-header,
+.fi-sidebar-nav {
+    background: var(--studio-navy) !important;
+}
+
+.fi-sidebar {
+    border-inline-end: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.fi-sidebar-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.fi-sidebar .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-group-label,
+.fi-sidebar-header .fi-logo {
+    color: #fafafa !important;
+}
+
+.fi-sidebar .fi-sidebar-group-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.58;
+}
+
+.fi-sidebar .fi-sidebar-item-icon {
+    color: var(--studio-gold) !important;
+}
+
+.fi-sidebar .fi-sidebar-item-btn {
+    border-radius: 0.5rem;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.fi-sidebar .fi-sidebar-item-btn:hover,
+.fi-sidebar .fi-sidebar-item-btn:focus-visible,
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: rgba(252, 227, 0, 0.14) !important;
+}
+
+.fi-sidebar .fi-sidebar-item-btn:hover .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-item-btn:focus-visible .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label {
+    color: var(--studio-gold) !important;
+}
+
+.fi-sidebar .fi-sidebar-group.fi-collapsible .fi-sidebar-group-btn {
+    cursor: pointer;
+}
+
+.fi-sidebar .fi-sidebar-group.fi-collapsible .fi-sidebar-group-btn:hover .fi-sidebar-group-label {
+    color: var(--studio-gold) !important;
+}
+
+.fi-sidebar .fi-sidebar-group-collapse-btn:hover,
+.fi-sidebar .fi-sidebar-group-collapse-btn:focus-visible {
+    background-color: rgba(252, 227, 0, 0.14) !important;
+    color: var(--studio-gold) !important;
+}
+
+.fi-simple-layout {
+    background: radial-gradient(circle at top right, rgba(252, 227, 0, 0.18), transparent 30rem),
+        linear-gradient(135deg, #07162c 0%, #12315c 58%, #1d4e78 100%);
+}
+
+.fi-simple-main-ctn {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 100vh;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+}
+
+.fi-simple-main {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+
+/* ============================================================
+   CID STUDIOS — CUSTOM LOGIN
+   ============================================================ */
+
+.fi-simple-layout {
+    min-height: 100vh !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #07182f !important;
+}
+
+.fi-simple-layout .fi-simple-main-ctn {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.fi-simple-layout .fi-simple-main {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Prevent Filament's normal auth card styling */
+.fi-simple-layout .fi-simple-main > * {
+    width: 100%;
+}
+
+.fi-simple-header {
+    gap: 0.75rem;
+}
+
+.fi-logo {
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.fi-topbar {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border-bottom: 1px solid var(--studio-line) !important;
+    box-shadow: 0 2px 12px rgba(16, 36, 62, 0.04);
+    backdrop-filter: blur(12px);
+}
+
+.fi-topbar .fi-user-menu-trigger {
+    align-items: center;
+    border: 1px solid var(--studio-line);
+    border-radius: 9999px;
+    display: inline-flex;
+    justify-content: center;
+    padding: 0.2rem;
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.fi-topbar .fi-user-menu-trigger:hover,
+.fi-topbar .fi-user-menu-trigger:focus-visible {
+    background: rgba(0, 32, 91, 0.06);
+    border-color: #aebdcd;
+    box-shadow: 0 0 0 3px rgba(0, 32, 91, 0.1);
+}
+
+.fi-main-ctn,
+.fi-page {
+    background: var(--studio-canvas);
+}
+
+.fi-section,
+.fi-wi-stats-overview-stat,
+.fi-ta-ctn,
+.fi-fo-field-wrp,
+.fi-modal-window {
+    border-color: var(--studio-line) !important;
+    box-shadow: 0 8px 24px rgba(16, 36, 62, 0.05);
+}
+
+.fi-section,
+.fi-wi-stats-overview-stat,
+.fi-ta-ctn,
+.fi-modal-window {
+    border-radius: 0.65rem !important;
+    background: var(--studio-surface);
+}
+
+.fi-fo-field-wrp {
+    background: transparent;
+}
+
+.fi-input,
+.fi-select-input,
+.fi-fo-textarea,
+.fi-fo-file-upload,
+.fi-fo-rich-editor,
+.fi-fo-date-time-picker {
+    border-color: var(--studio-line) !important;
+    border-radius: 0.5rem !important;
+    background: var(--studio-surface) !important;
+    color: var(--studio-ink) !important;
+    box-shadow: 0 1px 2px rgba(16, 36, 62, 0.03);
+    min-height: 2.75rem;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.fi-input::placeholder,
+.fi-fo-textarea::placeholder {
+    color: #91a1b3;
+}
+
+.fi-input:hover,
+.fi-select-input:hover,
+.fi-fo-textarea:hover,
+.fi-fo-file-upload:hover {
+    border-color: #aebdcd !important;
+}
+
+.fi-input-wrp {
+    border-color: var(--studio-line) !important;
+    border-radius: 0.5rem !important;
+    background: var(--studio-surface) !important;
+}
+
+.fi-input-wrp:focus-within {
+    border-color: var(--studio-navy) !important;
+    box-shadow: 0 0 0 3px rgba(0, 32, 91, 0.12) !important;
+}
+
+.fi-checkbox-input,
+.fi-radio-input {
+    accent-color: var(--studio-navy) !important;
+    cursor: pointer;
+}
+
+.fi-checkbox-input:checked,
+.fi-radio-input:checked {
+    accent-color: var(--studio-navy) !important;
+}
+
+.fi-checkbox-input:focus-visible,
+.fi-radio-input:focus-visible {
+    outline: 3px solid rgba(0, 32, 91, 0.25) !important;
+    outline-offset: 2px;
+}
+
+.dark .fi-checkbox-input,
+.dark .fi-radio-input {
+    accent-color: #fce300 !important;
+}
+
+.fi-input:focus,
+.fi-select-input:focus,
+.fi-fo-textarea:focus {
+    border-color: var(--studio-navy) !important;
+    box-shadow: 0 0 0 3px rgba(0, 32, 91, 0.12) !important;
+}
+
+.fi-fo-field-wrp-label,
+.fi-fo-field-wrp-helper-text,
+.fi-ta-header-cell,
+.fi-ta-group-header {
+    color: var(--studio-muted);
+}
+
+.fi-btn {
+    align-items: center;
+    border: 1px solid transparent !important;
+    border-radius: 0.65rem !important;
+    display: inline-flex;
+    font-weight: 600;
+    height: 2.65rem;
+    justify-content: center;
+    padding-inline: 0.9rem;
+    transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease, border-color 150ms ease;
+    white-space: nowrap;
+}
+
+.fi-btn:not(:disabled):hover,
+.fi-icon-btn:not(:disabled):hover {
+    transform: translateY(-1px);
+}
+
+.fi-btn-color-primary {
+    background: linear-gradient(135deg, #123b75, var(--studio-navy)) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(0, 32, 91, 0.16);
+}
+
+.fi-btn-color-primary:hover {
+    background: #123b75 !important;
+    box-shadow: 0 6px 14px rgba(0, 32, 91, 0.22);
+}
+
+.fi-btn-color-warning {
+    background: linear-gradient(135deg, #fce300, #e7ca00) !important;
+    color: var(--studio-navy) !important;
+    box-shadow: 0 4px 10px rgba(212, 175, 55, 0.2);
+}
+
+.fi-btn-color-gray,
+.fi-btn-color-secondary {
+    border-color: var(--studio-line) !important;
+    background: var(--studio-surface) !important;
+    color: var(--studio-ink) !important;
+}
+
+.fi-btn-color-gray:hover,
+.fi-btn-color-secondary:hover {
+    border-color: #aebdcd !important;
+    background: #f4f8fc !important;
+}
+
+.fi-btn-color-danger {
+    background: linear-gradient(135deg, #c2185b, #981349) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(194, 24, 91, 0.12);
+}
+
+.fi-btn-color-success {
+    background: linear-gradient(135deg, #247a58, #155c40) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(21, 92, 64, 0.16);
+}
+
+.fi-icon-btn {
+    border: 1px solid var(--studio-line) !important;
+    border-radius: 0.65rem !important;
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+    transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.fi-btn:focus-visible,
+.fi-icon-btn:focus-visible {
+    outline: 3px solid rgba(212, 175, 55, 0.5) !important;
+    outline-offset: 2px;
+}
+
+.fi-ta-header,
+.fi-ta-row {
+    border-color: var(--studio-line) !important;
+}
+
+.fi-ta-header {
+    background: #edf3f9 !important;
+}
+
+.fi-ta-header-cell {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.fi-ta-cell {
+    color: var(--studio-ink);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.fi-ta-row:nth-child(even) {
+    background: rgba(243, 247, 251, 0.62);
+}
+
+.fi-ta-row:hover {
+    background: #f8fbff !important;
+}
+
+.dark .fi-topbar {
+    background: rgba(11, 23, 40, 0.92) !important;
+}
+
+.dark .fi-topbar .fi-user-menu-trigger:hover,
+.dark .fi-topbar .fi-user-menu-trigger:focus-visible {
+    background: rgba(252, 227, 0, 0.1);
+    border-color: #425a74;
+    box-shadow: 0 0 0 3px rgba(252, 227, 0, 0.12);
+}
+
+.dark .fi-topbar .fi-icon-btn:hover {
+    background: rgba(252, 227, 0, 0.1) !important;
+    color: var(--studio-gold) !important;
+}
+
+.dark .fi-main-ctn,
+.dark .fi-page,
+.dark .fi-ta-header {
+    background: var(--studio-canvas) !important;
+}
+
+.dark .fi-input,
+.dark .fi-select-input,
+.dark .fi-fo-textarea,
+.dark .fi-fo-file-upload,
+.dark .fi-fo-rich-editor,
+.dark .fi-fo-date-time-picker {
+    background: #102139 !important;
+    color: var(--studio-ink) !important;
+}
+
+.dark .fi-ta-row:hover {
+    background: #172b44 !important;
+}
+
+.dark .fi-ta-header {
+    background: #152b45 !important;
+}
+
+.dark .fi-ta-row:nth-child(even) {
+    background: rgba(19, 36, 58, 0.72);
+}
+
+.dark .fi-btn-color-gray:hover,
+.dark .fi-btn-color-secondary:hover {
+    background: #1a304a !important;
+}
+
+.dark .fi-input::placeholder,
+.dark .fi-fo-textarea::placeholder {
+    color: #71859d;
+}
+
+.fi-badge {
+    border-radius: 999px !important;
+    font-weight: 600;
+}
+
+.fi-icon-btn {
+    border-radius: 0.45rem !important;
+}
+
+.fi-icon-btn:hover {
+    background: rgba(0, 32, 91, 0.08) !important;
+    color: var(--studio-navy) !important;
+}
+
+.fi-main,
+.fi-main-ctn,
+.fi-content,
+.fi-page,
+.fi-body,
+.fi-table-container,
+.fi-table,
+.fi-tables-table,
+.fi-dashboard {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+}
+
+.fi-page,
+.fi-main {
+    padding-inline: 0.5rem !important;
+}
+
+.stations-list-page .fi-ta-header-toolbar,
+.users-list-page .fi-ta-header-toolbar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+}
+
+.stations-list-page .fi-ta-header-toolbar > .fi-ta-actions,
+.users-list-page .fi-ta-header-toolbar > .fi-ta-actions {
+    flex: 0 0 auto;
+    order: 1;
+}
+
+.stations-list-page .fi-ta-header-toolbar > div:not(.fi-ta-actions),
+.users-list-page .fi-ta-header-toolbar > div:not(.fi-ta-actions) {
+    align-items: center;
+    display: flex;
+    flex: 0 1 28rem;
+    justify-content: flex-end;
+    margin-inline-start: auto;
+    order: 2;
+}
+
+@media (max-width: 768px) {
+    .stations-list-page .fi-ta-header-toolbar > div:not(.fi-ta-actions),
+    .users-list-page .fi-ta-header-toolbar > div:not(.fi-ta-actions) {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+        order: 2;
+    }
+}
+
+.filepond--file-info,
+.filepond--file-status {
+    display: none !important;
+}
+
+.filepond--root {
+    width: 100% !important;
+    max-width: none !important;
+}
+
+.filepond--root .filepond--list {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+    align-items: stretch !important;
+}
+
+.filepond--root .filepond--item {
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+.filepond--root .filepond--file {
+    overflow: visible;
+    width: 100% !important;
+    min-height: 11rem !important;
+}
+
+.filepond--root .filepond--file .filepond--action-remove-item {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    background: rgba(15, 23, 42, 0.08) !important;
+    border: 1px solid rgba(148, 163, 184, 0.5) !important;
+    color: inherit !important;
+    box-shadow: none !important;
+    position: relative !important;
+}
+
+.filepond--root .filepond--file:hover .filepond--action-remove-item,
+.filepond--root .filepond--file:focus .filepond--action-remove-item,
+.filepond--root .filepond--file:focus-within .filepond--action-remove-item {
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+/* ============================================================
+   CID STUDIOS LOGIN - LIGHT AUTHENTICATION FORM
+   ============================================================ */
+
+.cid-login {
+    color: #10243e;
+}
+
+/* Form labels */
+.cid-login .fi-fo-field-wrp-label {
+    color: #10243e !important;
+    font-weight: 600 !important;
+}
+
+/* Required asterisk */
+.cid-login .fi-fo-field-wrp-label span {
+    color: #10243e !important;
+}
+
+/* Helper text */
+.cid-login .fi-fo-field-wrp-helper-text {
+    color: #62748a !important;
+}
+
+/* Inputs */
+.cid-login .fi-input,
+.cid-login .fi-select-input,
+.cid-login .fi-fo-textarea {
+    background: #fefffd !important;
+    border-color: #0026ff !important;
+    color: #10243e !important;
+}
+
+/* Input text */
+.cid-login .fi-input {
+    color: #10243e !important;
+}
+
+/* Placeholder */
+.cid-login .fi-input::placeholder {
+    color: #94a3b8 !important;
+}
+
+/* Input wrapper */
+.cid-login .fi-input-wrp {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+}
+
+/* Focus */
+.cid-login .fi-input-wrp:focus-within {
+    border-color: #00205b !important;
+    box-shadow: 0 0 0 3px rgba(0, 32, 91, 0.10) !important;
+}
+
+/* Password visibility button */
+.cid-login .fi-input-wrp button {
+    color: #62748a !important;
+}
+
+.cid-login .fi-input-wrp button:hover {
+    color: #00205b !important;
+}
+
+/* Remember me label */
+.cid-login .fi-checkbox-label {
+    color: #10243e !important;
+}
+
+/* Checkbox */
+.cid-login input[type="checkbox"] {
+    accent-color: #00205b;
+}
+
+/* Forgot password link */
+.cid-login a {
+    color: #00205b !important;
+    font-weight: 600;
+}
+
+.cid-login a:hover {
+    color: #b28a16 !important;
+}
+
+/* Validation/error messages */
+.cid-login .fi-fo-field-wrp-error-message {
+    color: #b42318 !important;
+}
+
+@media (max-width: 768px) {
+    .fi-page,
+    .fi-main {
+        padding-inline: 0.75rem !important;
+    }
+
+    .fi-section,
+    .fi-ta-ctn {
+        border-radius: 0.5rem !important;
+    }
+
+    .filepond--root .filepond--list {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 520px) {
+    .filepond--root .filepond--list {
+        grid-template-columns: 1fr !important;
+    }
+}
